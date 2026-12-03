@@ -143,7 +143,7 @@ config = {
     xtermjs : "1" ,
     _sdl2 : "canvas",
     user_canvas : 0,
-    user_canvas_managed : 0,
+    user_canvas_managed : 1,   // the page's CSS sizes the canvas (see canvas#canvas below)
     gui_divider : 2,
     ume_block : 0,
     can_close : 0,
@@ -158,18 +158,7 @@ config = {
 }
 
 function show_infobox() {
-    infobox.style.display = "block";
-
-    // Measure box
-    const w = infobox.offsetWidth;
-    const h = infobox.offsetHeight;
-
-    // Center in viewport
-    const left = (window.innerWidth - w) / 2;
-    const top = (window.innerHeight - h) / 2;
-
-    infobox.style.left = left + "px";
-    infobox.style.top = top + "px";
+    infobox.style.display = "block";   // CSS keeps it centred, also after rotating
 }
 
 </script>
@@ -210,6 +199,10 @@ function show_infobox() {
 
         #infobox {
             position: fixed; /* center relative to viewport */
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
             background: #3a1f17;
             color: #fff1d6;
             border: 4px solid #140b0d;
@@ -295,56 +288,20 @@ function show_infobox() {
            border: 1px solid black;
         }
 
-        /* Rotate screen: phones held upright see this instead of the game.
-           Same look as the website (docs/index.html). */
-        #rotate {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 1000000;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            box-sizing: border-box;
-            background: #3a1f17 url(../images/cafe.jpg) center/cover no-repeat;
-            image-rendering: pixelated;
-            font-family: 'Pixelify Sans', monospace;
-            font-size: 20px;
-            line-height: 1.5;
-            color: #f6dfb8;
+        /* The game fills the screen in any orientation, clear of notches and
+           the home bar. main.py gives the canvas this box's exact shape, so it
+           is never cropped or stretched. */
+        canvas#canvas {
+            position: fixed !important;
+            margin: 0 !important;
+            top: env(safe-area-inset-top, 0px) !important;
+            left: env(safe-area-inset-left, 0px) !important;
+            right: auto !important;
+            bottom: auto !important;
+            width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+            height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+            height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
         }
-        @media (orientation: portrait) and (pointer: coarse) {
-            #rotate { display: flex; }
-        }
-        #rotate .card {
-            max-width: 360px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-            padding: 32px 24px;
-            box-sizing: border-box;
-            text-align: center;
-            background: #3a1f17;
-            border: 4px solid #140b0d;
-            box-shadow: 8px 8px 0 #140b0d;
-        }
-        #rotate .eyebrow, #rotate h1 { margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; }
-        #rotate .eyebrow { font-size: 11px; color: #f2b84b; }
-        #rotate h1 { font-size: 20px; color: #fff1d6; }
-        #rotate p { margin: 0; }
-        #rotate .phone {
-            width: 52px;
-            height: 88px;
-            box-sizing: border-box;
-            border: 6px solid #140b0d;
-            background: #f2b84b;
-            box-shadow: inset 0 0 0 6px #f6dfb8;
-        }
-        @media (prefers-reduced-motion: no-preference) {
-            #rotate .phone { animation: turn 2s steps(1) infinite; }
-        }
-        @keyframes turn { 50% { rotate: -90deg; } }
     </style>
 
     <script>
@@ -361,16 +318,6 @@ function show_infobox() {
 </head>
 
 <body>
-
-    <div id="rotate" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
-        <div class="card">
-            <img src="../images/icon.png" alt="" width="88" height="88">
-            <div class="eyebrow">SEBELUM MAIN</div>
-            <h1 id="rotate-title">PUTAR HP-MU</h1>
-            <div class="phone" aria-hidden="true"></div>
-            <p>Foodie Games dimainkan dalam posisi landscape. Putar HP-mu ke samping untuk mulai bermain!</p>
-        </div>
-    </div>
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->

@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import math
 import random
 import sys
 from pathlib import Path
@@ -36,7 +37,7 @@ REDEEM_SECRET = 'foodie-games-xi2-2026'
 # Fixed layout and physics (canvas pixels, 60 ticks = 1 second)
 # ---------------------------------------------------------------------------
 BASE_WIDTH, HEIGHT, FPS = 960, 540, 60
-WIDTH = BASE_WIDTH   # in the browser it grows to fit wide windows (see fit_window)
+WIDTH = BASE_WIDTH   # canvas and world width; follows the window's shape (see fit_window)
 DURATION_TICKS = GAME_DURATION_SECONDS * FPS
 ASSETS = Path(__file__).resolve().parent / 'assets'
 WEB = sys.platform == 'emscripten'  # running in the browser (pygbag)
@@ -131,49 +132,64 @@ pygame.draw.circle(glow_image, (255, 220, 90, 90), (ITEM_SIZE // 2, ITEM_SIZE //
 
 
 # ---------------------------------------------------------------------------
-# Canvas width: a fixed 540 px tall world that widens to fill wide windows
+# Screen layout: the canvas always has the same shape as the space it fills
 # ---------------------------------------------------------------------------
-def window_aspect():
-    """Width / height of the browser window (the desktop build stays 16:9)."""
+# The world (ground, food, player) is a band HEIGHT (540) px tall. A wide
+# screen makes the band wider, so the player sees further ahead. A narrow or
+# upright screen keeps the band MIN_WORLD_WIDTH wide and makes the canvas
+# taller instead: cafe scenery above the band, floor below it. The browser
+# then scales the canvas to the window, so nothing is cut off or stretched.
+MIN_WORLD_WIDTH = 720   # narrowest band; the title and HUD still fit
+BAND_POSITION = 0.7     # on a tall canvas: 0 = band at the top, 1 = at the bottom
+VIEW_H = HEIGHT         # canvas height (more than HEIGHT on upright screens)
+WORLD_Y = 0             # where the band starts on the canvas
+MIDDLE = HEIGHT // 2
+
+
+def window_size():
+    """Size of the game's box on the page in CSS pixels (desktop window: 16:9)."""
     if WEB:
         import platform
-        w, h = platform.window.innerWidth, platform.window.innerHeight
-        if w and h:
-            return w / h
-    return BASE_WIDTH / HEIGHT
+        canvas = platform.window.document.getElementById('canvas')
+        if canvas and canvas.clientWidth and canvas.clientHeight:
+            return canvas.clientWidth, canvas.clientHeight
+    return BASE_WIDTH, HEIGHT
 
 
-def pick_canvas_width(aspect):
-    """How wide the canvas should be (in game pixels) for a window of this aspect.
-
-    The height is always 540, so a wider canvas means the player sees further
-    ahead before food and crates arrive. Return an even number of pixels.
-    """
-    # TODO(human)
-    return BASE_WIDTH
+def layout_for(window_w, window_h):
+    """Canvas size in game pixels with the window's shape: at least 720 x 540."""
+    aspect = window_w / window_h
+    width = max(MIN_WORLD_WIDTH, round(HEIGHT * aspect / 2) * 2)
+    return width, max(HEIGHT, round(width / aspect))
 
 
-def fit_window(aspect):
-    """Resize the canvas, and everything laid out from its width, for this window."""
-    global WIDTH, screen, background, pause_shade, BUTTONS, PAUSE_BUTTON, PAUSE_TOUCH_AREA
-    WIDTH = pick_canvas_width(aspect)
-    if screen.get_width() != WIDTH:
-        screen = pygame.display.set_mode((WIDTH, HEIGHT), SCREEN_FLAGS)
-        if WEB:
-            import platform
-            platform.window.window_resize()   # let the page re-fit the canvas
-    # Cover the canvas with the cafe picture: scale to the width, keep it centred.
-    tall = round(WIDTH * background_source.get_height() / background_source.get_width())
-    background = pygame.transform.scale(background_source, (WIDTH, tall)).subsurface(
-        (0, (tall - HEIGHT) // 2, WIDTH, HEIGHT))
-    pause_shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+def fit_window(size):
+    """Resize the canvas, and everything placed from its size."""
+    global WIDTH, VIEW_H, WORLD_Y, MIDDLE, screen, world, backdrop, pause_shade
+    global BUTTONS, PAUSE_BUTTON, PAUSE_TOUCH_AREA
+    WIDTH, VIEW_H = size
+    WORLD_Y = round((VIEW_H - HEIGHT) * BAND_POSITION)
+    MIDDLE = WORLD_Y + HEIGHT // 2   # menus and messages centre on the band, clear of the HUD
+    if screen.get_size() != size:
+        screen = pygame.display.set_mode(size, SCREEN_FLAGS)
+    world = screen.subsurface((0, WORLD_Y, WIDTH, HEIGHT))   # draws straight onto the canvas
+    # The cafe picture covers everything down to the band's bottom edge.
+    cover_h = WORLD_Y + HEIGHT
+    image_w, image_h = background_source.get_size()
+    scale = max(WIDTH / image_w, cover_h / image_h)
+    big = pygame.transform.scale(background_source, (math.ceil(image_w * scale), math.ceil(image_h * scale)))
+    backdrop = big.subsurface(((big.get_width() - WIDTH) // 2, big.get_height() - cover_h, WIDTH, cover_h)).copy()
+    pause_shade = pygame.Surface((WIDTH, VIEW_H), pygame.SRCALPHA)
     pause_shade.fill((0, 0, 0, 160))
-    BUTTONS = tuple(pygame.Rect(WIDTH // 2 - 200, 230 + n * 90, 400, 68) for n in range(2))
-    PAUSE_BUTTON = pygame.Rect(WIDTH // 2 - 32, 10, 64, 56)
+    BUTTONS = tuple(pygame.Rect(WIDTH // 2 - 200, MIDDLE - 40 + n * 90, 400, 68) for n in range(2))
+    PAUSE_BUTTON = pygame.Rect(WIDTH // 2 - 32, WORLD_Y + 10, 64, 56)
     PAUSE_TOUCH_AREA = PAUSE_BUTTON.inflate(90, 50)   # bigger target for fingers
 
 
-fit_window(window_aspect())
+# Floor below the band on tall screens: the ground planks, a little darker.
+floor_image = ground_image.copy()
+floor_image.fill((150, 130, 120), special_flags=pygame.BLEND_RGB_MULT)
+fit_window(layout_for(*window_size()))
 
 # The player's hitbox is the visible part of the sprite, across every frame.
 BODY = idle_frames[0].get_bounding_rect()
@@ -652,7 +668,7 @@ def draw_text(text, scale=4, color=WHITE, **position):
 
 def draw_pause_menu(selected):
     screen.blit(pause_shade, (0, 0))
-    draw_text('Paused', 10, center=(WIDTH // 2, 140))
+    draw_text('Paused', 10, center=(WIDTH // 2, MIDDLE - 130))
     for n, (label, button) in enumerate(zip(MENU_OPTIONS, BUTTONS)):
         pygame.draw.rect(screen, (214, 140, 60) if n == selected else (110, 72, 48), button)
         pygame.draw.rect(screen, WHITE if n == selected else SHADOW, button, 5)
@@ -660,10 +676,14 @@ def draw_pause_menu(selected):
 
 
 def draw_world(game, show_hitboxes):
-    screen.blit(background, (0, 0))
+    screen.blit(backdrop, (0, 0))
     offset = int(game.distance) % GROUND_SIZE
+    for y in range(WORLD_Y + HEIGHT, VIEW_H, GROUND_SIZE):   # floor below the band
+        for x in range(-offset, WIDTH, GROUND_SIZE):
+            screen.blit(floor_image, (x, y))
+    # The band, in world coordinates.
     for x in range(-offset, WIDTH, GROUND_SIZE):
-        screen.blit(ground_image, (x, GROUND_TOP))
+        world.blit(ground_image, (x, GROUND_TOP))
     blink = (game.tick // 4) % 2
     for block in game.blocks:
         if block.broken and blink:
@@ -671,52 +691,52 @@ def draw_world(game, show_hitboxes):
         x, y = block.rect.topleft
         if block.kind == 'crate':
             for n in range(block.tiles):
-                screen.blit(crate_image, (x, y + n * CRATE_SIZE))
+                world.blit(crate_image, (x, y + n * CRATE_SIZE))
         else:
             for n in range(block.tiles):
-                screen.blit(shelf_image, (x + n * CRATE_SIZE, y))
+                world.blit(shelf_image, (x + n * CRATE_SIZE, y))
     for item in game.items:
         if item.alive:
             if item.kind == 'bigmac':
-                screen.blit(glow_image, item.rect)
-            screen.blit(item.image, item.rect)
+                world.blit(glow_image, item.rect)
+            world.blit(item.image, item.rect)
     player = game.player
     if not (game.invulnerable and blink):
-        screen.blit(player.frames[int(player.frame)], (PLAYER_X, player.hitbox.y - BODY.y))
+        world.blit(player.frames[int(player.frame)], (PLAYER_X, player.hitbox.y - BODY.y))
     if show_hitboxes:
-        pygame.draw.rect(screen, (0, 255, 0), player.hitbox, 2)
+        pygame.draw.rect(world, (0, 255, 0), player.hitbox, 2)
         for item in game.items:
-            pygame.draw.rect(screen, (255, 0, 0) if item.kind == 'chili' else (255, 255, 0), item.hit, 2)
+            pygame.draw.rect(world, (255, 0, 0) if item.kind == 'chili' else (255, 255, 0), item.hit, 2)
         for block in game.blocks:
-            pygame.draw.rect(screen, (0, 160, 255), block.rect, 2)
+            pygame.draw.rect(world, (0, 160, 255), block.rect, 2)
 
 
 def draw(game, show_hitboxes, paused=False, selected=0):
     draw_world(game, show_hitboxes)
     for n in range(min(game.lives, MAX_LIVES)):
-        screen.blit(heart_image, (16 + n * (HEART_SIZE + 8), 68))
-    draw_text(f'Level : {game.level}', topleft=(16, 12))
-    draw_text(f'Skor : {game.score}', topright=(WIDTH - 16, 12))
+        screen.blit(heart_image, (16 + n * (HEART_SIZE + 8), WORLD_Y + 68))
+    draw_text(f'Level : {game.level}', topleft=(16, WORLD_Y + 12))
+    draw_text(f'Skor : {game.score}', topright=(WIDTH - 16, WORLD_Y + 12))
     seconds = game.seconds_left
-    draw_text(f'Waktu : {seconds}', color=GOLD if seconds <= 10 else WHITE, topright=(WIDTH - 16, 52))
+    draw_text(f'Waktu : {seconds}', color=GOLD if seconds <= 10 else WHITE, topright=(WIDTH - 16, WORLD_Y + 52))
     if game.flash_ticks:
-        draw_text(game.flash_text, 5, GOLD, center=(WIDTH // 2, 120))
+        draw_text(game.flash_text, 5, GOLD, center=(WIDTH // 2, WORLD_Y + 120))
 
     if game.state == 'ready':
         screen.blit(pause_shade, (0, 0))
-        draw_text('Foodie Games', 9, center=(WIDTH // 2, HEIGHT // 2 - 70))
-        draw_text(f'Bertahan {GAME_DURATION_SECONDS} detik!', 4, center=(WIDTH // 2, HEIGHT // 2))
-        draw_text('Tap / Space = Mulai', 4, GOLD, center=(WIDTH // 2, HEIGHT // 2 + 60))
+        draw_text('Foodie Games', 9, center=(WIDTH // 2, MIDDLE - 70))
+        draw_text(f'Bertahan {GAME_DURATION_SECONDS} detik!', 4, center=(WIDTH // 2, MIDDLE))
+        draw_text('Tap / Space = Mulai', 4, GOLD, center=(WIDTH // 2, MIDDLE + 60))
     elif game.state in ('won', 'lost'):
         screen.blit(pause_shade, (0, 0))
         title = 'You Win!' if game.state == 'won' else 'Game Over'
-        draw_text(title, 10, GOLD if game.state == 'won' else WHITE, center=(WIDTH // 2, HEIGHT // 2 - 60))
-        draw_text(f'Skor : {game.score}', 5, center=(WIDTH // 2, HEIGHT // 2 + 10))
+        draw_text(title, 10, GOLD if game.state == 'won' else WHITE, center=(WIDTH // 2, MIDDLE - 60))
+        draw_text(f'Skor : {game.score}', 5, center=(WIDTH // 2, MIDDLE + 10))
         if WEB and game.state == 'won':
-            draw_text('Tap = Klaim Hadiah', 4, GOLD, center=(WIDTH // 2, HEIGHT // 2 + 70))
-            draw_text('Membuka halaman konfirmasi...', 3, center=(WIDTH // 2, HEIGHT // 2 + 115))
+            draw_text('Tap = Klaim Hadiah', 4, GOLD, center=(WIDTH // 2, MIDDLE + 70))
+            draw_text('Membuka halaman konfirmasi...', 3, center=(WIDTH // 2, MIDDLE + 115))
         else:
-            draw_text('R / Tap = Main Kembali, Esc = Keluar', 3, center=(WIDTH // 2, HEIGHT // 2 + 70))
+            draw_text('R / Tap = Main Kembali, Esc = Keluar', 3, center=(WIDTH // 2, MIDDLE + 70))
     elif paused:
         draw_pause_menu(selected)
     else:
@@ -763,16 +783,16 @@ def click_position(event):
         import platform
         x, y = platform.window.lastPressX, platform.window.lastPressY
         if x is not None and y is not None and x >= 0:
-            return round(x * WIDTH), round(y * HEIGHT)
+            return round(x * WIDTH), round(y * VIEW_H)
     return event.pos
 
 
 def finger_position(event):
     """Turn a touch (0..1 of the window) into canvas pixels, allowing for letterboxing."""
     window_w, window_h = pygame.display.get_window_size()
-    scale = min(window_w / WIDTH, window_h / HEIGHT) or 1
+    scale = min(window_w / WIDTH, window_h / VIEW_H) or 1
     x = (event.x * window_w - (window_w - WIDTH * scale) / 2) / scale
-    y = (event.y * window_h - (window_h - HEIGHT * scale) / 2) / scale
+    y = (event.y * window_h - (window_h - VIEW_H * scale) / 2) / scale
     return round(x), round(y)
 
 
@@ -785,7 +805,6 @@ async def main():
     last_touch = -10_000   # ms; phones send a copy "mouse" click after a tap
     wait_release = False   # stops a menu click or key from also causing a jump
     won_ticks = 0          # time on the win screen before going to the claim page
-    aspect = window_aspect()
     frame = 0              # counts every loop, paused or not
 
 
@@ -868,13 +887,12 @@ async def main():
                 leave()
                 return
 
-        # The browser window was resized or the phone rotated: refit the canvas.
+        # The window was resized or the phone rotated: give the canvas the new shape.
         frame += 1
-        if WEB and frame % 15 == 0 and abs(window_aspect() - aspect) > 0.01:
-            aspect = window_aspect()
-            fit_window(aspect)
-            if aspect < 1 and game.state == 'play':   # held upright: the page asks to rotate
-                paused, selected = True, 0
+        if WEB and frame % 15 == 0:
+            size = layout_for(*window_size())
+            if size != screen.get_size():
+                fit_window(size)
 
         keys = pygame.key.get_pressed()
         held = keys[pygame.K_SPACE] or keys[pygame.K_UP] or mouse_down or bool(fingers)

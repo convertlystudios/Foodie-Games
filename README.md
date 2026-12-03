@@ -6,8 +6,12 @@ A short game built with **Python** and **Pygame**, where your character is chall
 
 ## 🎮 Gameplay
 
-- Get rid of the obstacles in your way.
-- Jump to catch the food.
+- Survive the round (60 seconds by default) to **win**. Lose all 3 hearts and it's **game over**.
+- Jump to catch food (+1). Chilies and running into the side of a crate cost a heart (and 2 points).
+- Crates can be stood on, and floating shelves can be jumped onto from below.
+- The **Big Mac** is a rare golden jewel worth +5. It only appears in tricky spots: between
+  hanging chilies, on a chili-fenced crate tower, or on a shelf guarded by chilies.
+- The game speeds up and gets busier as the clock runs down (Level 1 to 10).
 
 ## 🍜 Food Items
 
@@ -36,6 +40,8 @@ Foodie-Games/
 ├── .github/workflows/    # Builds the web game on every push
 ├── docs/                 # GitHub Pages website
 │   └── play/             # Browser version of the game (pygbag)
+├── tests/
+│   └── check_patterns.py # Proves every round can be survived
 ├── main.py               # The game
 ├── run.sh / run.bat      # Launchers
 ├── LICENSE
@@ -63,18 +69,41 @@ On Windows, double-click `run.bat`.
 
 ### Controls
 
-- Space / Up / click / tap: jump
+- Space / Up / click / tap: start, then jump (hold to keep jumping)
 - Esc / P / the pause button: pause menu
-- R or tap: restart after game over
+- R or tap: play again after winning or losing
 - F: fullscreen (desktop only), H: show hitboxes
 
-Catch the food for points. Avoid the chili: it costs a heart.
+### Tuning the game
+
+The settings at the top of `main.py` control a round:
+
+| Setting | What it does |
+|---|---|
+| `GAME_DURATION_SECONDS` | How long a round lasts; survive it to win |
+| `SPEED_START`, `SPEED_END` | Scroll speed at the start and end of the round |
+| `GAP_START`, `GAP_END` | Spacing between spawns (shrinks over the round) |
+| `CHILI_START`, `CHILI_END` | Share of loose items that are chilies |
+| `CRATES_FROM`, `SHELVES_FROM` | When crates and shelves start appearing (share of the round) |
+| `BIGMAC_CHANCE`, `BIGMAC_COOLDOWN_SECONDS` | How rare Big Macs are |
+
+After changing patterns or physics, check that every round is still beatable:
+
+```bash
+python3 tests/check_patterns.py
+```
+
+It replays the real game physics against every possible jump timing and
+fails if any round can't be survived or any Big Mac can't be reached. The
+web build runs it too, and won't publish a version that fails.
 
 ### Updating the web version
 
 The browser game in `docs/play/` updates itself. When you push a change to
 `main.py` or anything in `assets/` to `main`, the **Build web game** GitHub
-Action repackages them into `docs/play/foodie-games.tar.gz` and commits it.
+Action checks the patterns, repackages the game into
+`docs/play/foodie-games.tar.gz` (about 190 KB, leaving out unused images) and
+commits it.
 GitHub Pages then publishes the new version within a few minutes.
 
 Changes to the website itself (anything in `docs/`) go live on push, with no

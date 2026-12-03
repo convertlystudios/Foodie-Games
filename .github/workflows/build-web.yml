@@ -13,6 +13,7 @@ on:
     paths:
       - main.py
       - assets/**
+      - tests/**
       - .github/workflows/build-web.yml
   workflow_dispatch:   # lets you run it by hand from the Actions tab
 
@@ -29,11 +30,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Refuse to publish a version where some round can't be survived or a
+      # Big Mac can't be reached (see tests/check_patterns.py).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check every pattern is beatable
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          pip install --quiet -r requirements.txt
+          python tests/check_patterns.py 30
+
       - name: Package main.py and assets
         run: |
           # Fixed order, dates and owners so the same files always give the same package.
+          # Files the game never loads stay out, to keep the download small:
+          # the unused cropped frames, the full-size background PNG (the game
+          # loads background.jpg) and the unused cardboard box.
           tar --sort=name --mtime='2000-01-01 00:00:00 UTC' \
               --owner=0 --group=0 --numeric-owner \
+              --exclude='*_cropped.png' \
+              --exclude='assets/background/background.png' \
+              --exclude='assets/objects/obstacle.png' \
               --transform 's,^,assets/,' \
               -cf - main.py assets | gzip -n -9 > docs/play/foodie-games.tar.gz
           echo "Packaged files:"

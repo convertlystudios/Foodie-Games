@@ -67,6 +67,8 @@ PAUSE_TOUCH_AREA = PAUSE_BUTTON.inflate(90, 50)   # bigger target for fingers
 FOODS = ('kebab', 'waffle', 'dango', 'lasagna', 'ramen', 'water')   # Big Mac is special
 
 pygame.init()
+# Set the window/taskbar icon before the window opens (some systems ignore it afterwards).
+pygame.display.set_icon(pygame.image.load(ASSETS / 'icon.png'))
 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED | pygame.RESIZABLE)
 pygame.display.set_caption('Foodie Games')
 clock = pygame.time.Clock()

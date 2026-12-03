@@ -35,7 +35,8 @@ REDEEM_SECRET = 'foodie-games-xi2-2026'
 # ---------------------------------------------------------------------------
 # Fixed layout and physics (canvas pixels, 60 ticks = 1 second)
 # ---------------------------------------------------------------------------
-WIDTH, HEIGHT, FPS = 960, 540, 60
+BASE_WIDTH, HEIGHT, FPS = 960, 540, 60
+WIDTH = BASE_WIDTH   # in the browser it grows to fit wide windows (see fit_window)
 DURATION_TICKS = GAME_DURATION_SECONDS * FPS
 ASSETS = Path(__file__).resolve().parent / 'assets'
 WEB = sys.platform == 'emscripten'  # running in the browser (pygbag)
@@ -61,15 +62,15 @@ LANE_RUN, LANE_JUMP, LANE_HIGH = GROUND_TOP - 52, 230, 150   # item centres
 LANES = (LANE_RUN, LANE_JUMP, LANE_HIGH)
 
 MENU_OPTIONS = ('Continue Game', 'Exit Game')
-BUTTONS = tuple(pygame.Rect(WIDTH // 2 - 200, 230 + n * 90, 400, 68) for n in range(2))
-PAUSE_BUTTON = pygame.Rect(WIDTH // 2 - 32, 10, 64, 56)
-PAUSE_TOUCH_AREA = PAUSE_BUTTON.inflate(90, 50)   # bigger target for fingers
 FOODS = ('kebab', 'waffle', 'dango', 'lasagna', 'ramen', 'water')   # Big Mac is special
 
 pygame.init()
 # Set the window/taskbar icon before the window opens (some systems ignore it afterwards).
 pygame.display.set_icon(pygame.image.load(ASSETS / 'icon.png'))
-screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED | pygame.RESIZABLE)
+# In the browser the page scales the canvas itself; SDL's own scaling would
+# keep the first window size and letterbox a later, wider canvas inside it.
+SCREEN_FLAGS = 0 if WEB else pygame.SCALED | pygame.RESIZABLE
+screen = pygame.display.set_mode((WIDTH, HEIGHT), SCREEN_FLAGS)
 pygame.display.set_caption('Foodie Games')
 clock = pygame.time.Clock()
 
@@ -113,7 +114,7 @@ def load_frames(folder, prefix):
     return [load(p, (PLAYER_SIZE, PLAYER_SIZE)) for p in ordered]
 
 
-background = pygame.image.load(ASSETS / 'background/background.jpg').convert()
+background_source = pygame.image.load(ASSETS / 'background/background.jpg').convert()
 idle_frames = load_frames('character/idle', 'character-frame9')
 eat_frames = load_frames('character/eating', 'character-frame30')
 food_images = [load(f'food/{name}.png', (ITEM_SIZE, ITEM_SIZE)) for name in FOODS]
@@ -127,8 +128,52 @@ heart_image = pygame.transform.smoothscale(
     heart_source.subsurface(heart_source.get_bounding_rect()), (HEART_SIZE, HEART_SIZE - 4))
 glow_image = pygame.Surface((ITEM_SIZE, ITEM_SIZE), pygame.SRCALPHA)
 pygame.draw.circle(glow_image, (255, 220, 90, 90), (ITEM_SIZE // 2, ITEM_SIZE // 2), ITEM_SIZE // 2 - 6)
-pause_shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-pause_shade.fill((0, 0, 0, 160))
+
+
+# ---------------------------------------------------------------------------
+# Canvas width: a fixed 540 px tall world that widens to fill wide windows
+# ---------------------------------------------------------------------------
+def window_aspect():
+    """Width / height of the browser window (the desktop build stays 16:9)."""
+    if WEB:
+        import platform
+        w, h = platform.window.innerWidth, platform.window.innerHeight
+        if w and h:
+            return w / h
+    return BASE_WIDTH / HEIGHT
+
+
+def pick_canvas_width(aspect):
+    """How wide the canvas should be (in game pixels) for a window of this aspect.
+
+    The height is always 540, so a wider canvas means the player sees further
+    ahead before food and crates arrive. Return an even number of pixels.
+    """
+    # TODO(human)
+    return BASE_WIDTH
+
+
+def fit_window(aspect):
+    """Resize the canvas, and everything laid out from its width, for this window."""
+    global WIDTH, screen, background, pause_shade, BUTTONS, PAUSE_BUTTON, PAUSE_TOUCH_AREA
+    WIDTH = pick_canvas_width(aspect)
+    if screen.get_width() != WIDTH:
+        screen = pygame.display.set_mode((WIDTH, HEIGHT), SCREEN_FLAGS)
+        if WEB:
+            import platform
+            platform.window.window_resize()   # let the page re-fit the canvas
+    # Cover the canvas with the cafe picture: scale to the width, keep it centred.
+    tall = round(WIDTH * background_source.get_height() / background_source.get_width())
+    background = pygame.transform.scale(background_source, (WIDTH, tall)).subsurface(
+        (0, (tall - HEIGHT) // 2, WIDTH, HEIGHT))
+    pause_shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    pause_shade.fill((0, 0, 0, 160))
+    BUTTONS = tuple(pygame.Rect(WIDTH // 2 - 200, 230 + n * 90, 400, 68) for n in range(2))
+    PAUSE_BUTTON = pygame.Rect(WIDTH // 2 - 32, 10, 64, 56)
+    PAUSE_TOUCH_AREA = PAUSE_BUTTON.inflate(90, 50)   # bigger target for fingers
+
+
+fit_window(window_aspect())
 
 # The player's hitbox is the visible part of the sprite, across every frame.
 BODY = idle_frames[0].get_bounding_rect()
@@ -740,6 +785,9 @@ async def main():
     last_touch = -10_000   # ms; phones send a copy "mouse" click after a tap
     wait_release = False   # stops a menu click or key from also causing a jump
     won_ticks = 0          # time on the win screen before going to the claim page
+    aspect = window_aspect()
+    frame = 0              # counts every loop, paused or not
+
 
     while True:
         jump_tapped = False
@@ -819,6 +867,14 @@ async def main():
             elif choice == 1:
                 leave()
                 return
+
+        # The browser window was resized or the phone rotated: refit the canvas.
+        frame += 1
+        if WEB and frame % 15 == 0 and abs(window_aspect() - aspect) > 0.01:
+            aspect = window_aspect()
+            fit_window(aspect)
+            if aspect < 1 and game.state == 'play':   # held upright: the page asks to rotate
+                paused, selected = True, 0
 
         keys = pygame.key.get_pressed()
         held = keys[pygame.K_SPACE] or keys[pygame.K_UP] or mouse_down or bool(fingers)

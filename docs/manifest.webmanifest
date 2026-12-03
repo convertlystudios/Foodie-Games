@@ -1,0 +1,19 @@
+{
+  "id": "./play/",
+  "name": "Foodie Games",
+  "short_name": "Foodie Games",
+  "description": "Lompat, makan, dan hindari hambatan untuk mendapatkan hadiah dari stand kami!",
+  "lang": "id",
+  "start_url": "./play/",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#1c0f0c",
+  "theme_color": "#3a1f17",
+  "icons": [
+    { "src": "images/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

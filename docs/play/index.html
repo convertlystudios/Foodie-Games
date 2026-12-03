@@ -180,11 +180,18 @@ function show_infobox() {
     <!-- One viewport tag: a second one overrode width=device-width, which brought
          back double-tap zoom and the mobile tap delay. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <!-- Home-screen app (iPhone and Android): see docs/manifest.webmanifest -->
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <meta name="theme-color" content="#3a1f17">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-title" content="Foodie Games">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 
-    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+    <link rel="icon" type="image/png" href="../images/icon.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&amp;family=Press+Start+2P&amp;display=swap">
 
     <style>
         #status {
@@ -287,6 +294,57 @@ function show_infobox() {
            right: 10px;
            border: 1px solid black;
         }
+
+        /* Rotate screen: phones held upright see this instead of the game.
+           Same look as the website (docs/index.html). */
+        #rotate {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000000;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            box-sizing: border-box;
+            background: #3a1f17 url(../images/cafe.jpg) center/cover no-repeat;
+            image-rendering: pixelated;
+            font-family: 'Pixelify Sans', monospace;
+            font-size: 20px;
+            line-height: 1.5;
+            color: #f6dfb8;
+        }
+        @media (orientation: portrait) and (pointer: coarse) {
+            #rotate { display: flex; }
+        }
+        #rotate .card {
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 32px 24px;
+            box-sizing: border-box;
+            text-align: center;
+            background: #3a1f17;
+            border: 4px solid #140b0d;
+            box-shadow: 8px 8px 0 #140b0d;
+        }
+        #rotate .eyebrow, #rotate h1 { margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; }
+        #rotate .eyebrow { font-size: 11px; color: #f2b84b; }
+        #rotate h1 { font-size: 20px; color: #fff1d6; }
+        #rotate p { margin: 0; }
+        #rotate .phone {
+            width: 52px;
+            height: 88px;
+            box-sizing: border-box;
+            border: 6px solid #140b0d;
+            background: #f2b84b;
+            box-shadow: inset 0 0 0 6px #f6dfb8;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            #rotate .phone { animation: turn 2s steps(1) infinite; }
+        }
+        @keyframes turn { 50% { rotate: -90deg; } }
     </style>
 
     <script>
@@ -303,6 +361,16 @@ function show_infobox() {
 </head>
 
 <body>
+
+    <div id="rotate" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+        <div class="card">
+            <img src="../images/icon.png" alt="" width="88" height="88">
+            <div class="eyebrow">SEBELUM MAIN</div>
+            <h1 id="rotate-title">PUTAR HP-MU</h1>
+            <div class="phone" aria-hidden="true"></div>
+            <p>Foodie Games dimainkan dalam posisi landscape. Putar HP-mu ke samping untuk mulai bermain!</p>
+        </div>
+    </div>
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->

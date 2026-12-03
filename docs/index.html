@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Foodie Games</title>
 <link rel="icon" href="images/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<meta name="theme-color" content="#3a1f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foodie Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&amp;family=Press+Start+2P&amp;display=swap">
 <style>
 body{margin:0}
+[hidden]{display:none!important}
 a{color:#f2b84b}a:hover{color:#ffd98a}
 .hero{background:#3a1f17 url(images/cafe.jpg) center/cover no-repeat;image-rendering:pixelated}
 .btn:hover{filter:brightness(1.1)}
@@ -38,14 +46,62 @@ a{color:#f2b84b}a:hover{color:#ffd98a}
 <img src="images/icon.png" alt="" style="width: 120px; height: 120px">
 <h2 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: clamp(20px, 3vw, 30px); color: #fff1d6">READY TO PLAY?</h2>
 <p style="margin: 0">Find us at [BOOTH LOCATION], [DATE AND TIME]. Price: [PRICE]. Prize: [PRIZE].</p>
-<button type="button" class="btn" id="play-btn" style="display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 13px; text-decoration: none; cursor: pointer; box-sizing: border-box; background: #f2b84b; color: #1c0f0c; min-height: 64px; font-size: 18px">PLAY NOW</button>
-<p id="play-msg" hidden role="status" style="margin: 0; color: #f2b84b">[GAME LINK GOES HERE] The game is not connected yet.</p>
-</div></div></section><footer style="padding: 28px 24px; text-align: center; background: #140b0d">[YOUR NAME OR TEAM] · [CONTACT OR SOCIAL HANDLE]</footer>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px">
+<a class="btn" href="play/" style="display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 15px; text-decoration: none; cursor: pointer; box-sizing: border-box; color: #1c0f0c; background: #f2b84b">PLAY IN BROWSER</a>
+<button type="button" class="btn" id="install-btn" style="display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 15px; text-decoration: none; cursor: pointer; box-sizing: border-box; color: #1c0f0c; background: #f6dfb8">INSTALL APP</button>
+</div>
+<p style="margin: 0; max-width: 560px">Main langsung di browser, atau pasang sebagai aplikasi di iPhone dan Android supaya layar penuh tanpa bar browser.</p>
+<p id="install-done" hidden role="status" style="margin: 0; color: #f2b84b">Foodie Games sudah terpasang! Buka dari layar utama HP-mu.</p>
+<div id="install-help" hidden style="max-width: 560px; width: 100%; box-sizing: border-box; padding: 24px; background: #24130f; border: 4px solid #140b0d; text-align: left; display: flex; flex-direction: column; gap: 14px">
+<h3 id="install-title" style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #f2b84b">PASANG DI IPHONE</h3>
+<ol id="install-ios" style="margin: 0; padding-left: 24px">
+<li>Buka halaman ini di <b>Safari</b>.</li>
+<li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
+<li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li>
+</ol>
+<ol id="install-other" hidden style="margin: 0; padding-left: 24px">
+<li>Buka halaman ini di <b>Chrome</b>.</li>
+<li>Ketuk menu <b>&#8942;</b> di pojok kanan atas.</li>
+<li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li>
+</ol>
+</div></div></div></section><footer style="padding: 28px 24px; text-align: center; background: #140b0d">[YOUR NAME OR TEAM] · [CONTACT OR SOCIAL HANDLE]</footer>
 </div>
 <script>
-document.getElementById('play-btn').addEventListener('click', function () {
-  location.href = 'play/';
-});
+// Install as an app. Android/desktop Chrome hand us a real install prompt;
+// iPhone has none, so it gets the Add to Home Screen steps instead.
+(function () {
+  var btn = document.getElementById('install-btn');
+  var help = document.getElementById('install-help');
+  var prompt = null;
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches ||
+                  navigator.standalone === true;
+
+  function done() {
+    btn.hidden = true;
+    help.hidden = true;
+    document.getElementById('install-done').hidden = false;
+  }
+  if (installed) { done(); return; }
+
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); prompt = e; });
+  addEventListener('appinstalled', done);
+
+  btn.addEventListener('click', function () {
+    if (prompt) {
+      prompt.prompt();
+      prompt.userChoice.then(function (choice) { if (choice.outcome === 'accepted') done(); });
+      prompt = null;
+      return;
+    }
+    document.getElementById('install-title').textContent = ios ? 'PASANG DI IPHONE' : 'PASANG DI ANDROID';
+    document.getElementById('install-ios').hidden = !ios;
+    document.getElementById('install-other').hidden = ios;
+    help.hidden = false;
+    help.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+})();
 </script>
 </body>
 </html>

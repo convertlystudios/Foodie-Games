@@ -110,6 +110,36 @@ Changes to the website itself (anything in `docs/`) go live on push, with no
 build step. You can also run the build by hand from the repository's
 **Actions** tab.
 
+### Prize claims and redeem codes
+
+When a player wins in the browser, the game opens `docs/confirm/` (the
+**Konfirmasi Hasil** page) after 3 seconds, or straight away if they tap. The
+link carries the score and a signature, so a typed or edited link shows "hasil
+tidak ditemukan". The player enters their name, class and phone number, ticks
+the confirmation box, and gets a PNG proof with a redeem code like
+`FG-1F2M-34PA-MSYM`. Nothing is sent anywhere: the details are only written
+into the image on their own phone.
+
+To check codes at the booth, run the checker (Python 3, works offline):
+
+```bash
+python3 tools/redeem_checker.py                    # window: Cek / Tandai sudah ditukar
+python3 tools/redeem_checker.py FG-XXXX-XXXX-XXXX  # check from the terminal
+python3 tools/redeem_checker.py --redeem FG-...    # check and mark as redeemed
+python3 tools/redeem_checker.py --generate 42      # make a test code with score 42
+```
+
+It shows the score and the date the code was earned. Redeemed codes are saved
+in `tools/redeemed_codes.csv`, which is not committed. Use the same computer
+for the whole event, or copy that file between computers, so a proof can't be
+used twice.
+
+The secret behind the codes (`REDEEM_SECRET` in `main.py`, `SECRET` in
+`docs/confirm/index.html` and `tools/redeem_checker.py`) must be the same in all
+three files. It can be read in the page source, so it only stops casual
+guessing or editing, not a determined cheater. Change it before each event if
+you want old codes to stop working.
+
 ## 🗺️ Roadmap
 
 - [x] Add game assets

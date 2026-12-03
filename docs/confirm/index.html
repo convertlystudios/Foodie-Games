@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Konfirmasi Game Selesai · Foodie Games</title>
+<link rel="icon" href="../images/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&amp;family=Press+Start+2P&amp;display=swap">
+<style>
+:root {
+  --bg: #1c0f0c; --panel: #3a1f17; --panel-2: #2a1611; --ink: #f6dfb8; --head: #fff1d6;
+  --gold: #f2b84b; --line: #140b0d; --field: #24130f; --bad: #ff8a7a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Pixelify Sans', monospace; font-size: 20px; line-height: 1.5; }
+a { color: var(--gold); } a:hover { color: #ffd98a; }
+.pixel { font-family: 'Press Start 2P', monospace; line-height: 1.5; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; background: var(--panel); border-bottom: 6px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 14px; color: var(--head); text-decoration: none; font-size: 14px; }
+.brand img { width: 52px; height: 52px; image-rendering: pixelated; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--head); text-decoration: none; font-size: 19px; }
+main { padding: 48px 16px 72px; }
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+.card { background: var(--panel); border: 4px solid var(--line); box-shadow: 8px 8px 0 var(--line); padding: 32px 28px; display: flex; flex-direction: column; gap: 22px; }
+.eyebrow { font-size: 11px; color: var(--gold); }
+h1 { margin: 0; font-size: clamp(20px, 5vw, 30px); color: var(--head); }
+h2 { margin: 0; font-size: 14px; color: var(--gold); }
+p { margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.stat { background: var(--panel-2); border: 4px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.stat span { font-size: 16px; }
+.stat strong { font-family: 'Press Start 2P', monospace; font-size: 20px; color: var(--head); font-weight: 400; }
+form { display: flex; flex-direction: column; gap: 18px; }
+label { display: flex; flex-direction: column; gap: 6px; }
+label > span { color: var(--head); }
+input[type=text], input[type=tel] {
+  font: inherit; font-size: 20px; color: var(--head); background: var(--field);
+  border: 4px solid var(--line); min-height: 52px; padding: 8px 12px; width: 100%;
+}
+input:focus-visible, .btn:focus-visible, .check input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.hint { font-size: 16px; opacity: .85; }
+.error { color: var(--bad); font-size: 17px; min-height: 0; }
+.check { flex-direction: row; align-items: flex-start; gap: 12px; cursor: pointer; }
+.check input { width: 26px; height: 26px; margin: 4px 0 0; accent-color: var(--gold); flex: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 24px;
+  border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line); font-family: 'Press Start 2P', monospace;
+  font-size: 13px; text-decoration: none; cursor: pointer; background: var(--gold); color: var(--bg); text-align: center; line-height: 1.4; }
+.btn.light { background: var(--ink); }
+.btn:hover { filter: brightness(1.1); } .btn:active { translate: 3px 3px; box-shadow: 2px 2px 0 var(--line); }
+.btn[disabled] { opacity: .6; cursor: wait; }
+.actions { display: flex; flex-wrap: wrap; gap: 16px; }
+.code { font-family: 'Press Start 2P', monospace; font-size: clamp(12px, 4vw, 26px); color: var(--bg); background: var(--ink);
+  border: 4px solid var(--line); padding: 18px 8px; text-align: center; white-space: nowrap; overflow-x: auto; }
+.proof { width: 100%; max-width: 420px; align-self: center; border: 4px solid var(--line); image-rendering: auto; }
+.note { font-size: 16px; opacity: .85; }
+footer { padding: 28px 24px; text-align: center; background: var(--line); }
+[hidden] { display: none !important; }
+@media (max-width: 480px) { .card { padding: 24px 18px; } header { padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand pixel" href="../"><img src="../images/icon.png" alt="">FOODIE GAMES</a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../play/">Main lagi</a></nav>
+</header>
+
+<main>
+<div class="wrap">
+
+  <!-- Shown when the page was opened without a real game result -->
+  <section class="card" id="no-result" hidden>
+    <div class="eyebrow pixel">KONFIRMASI</div>
+    <h1 class="pixel">HASIL TIDAK DITEMUKAN</h1>
+    <p>Halaman ini terbuka otomatis setelah kamu menyelesaikan tantangan. Selesaikan gamenya dulu untuk mendapatkan kode redeem.</p>
+    <div class="actions"><a class="btn" href="../play/">MAIN SEKARANG</a></div>
+  </section>
+
+  <!-- Step 1: results + form -->
+  <section class="card" id="claim" hidden>
+    <div class="eyebrow pixel">TANTANGAN SELESAI!</div>
+    <h1 class="pixel">KONFIRMASI HASIL</h1>
+    <div class="stats">
+      <div class="stat"><span>Skor</span><strong id="r-score">0</strong></div>
+      <div class="stat"><span>Big Mac</span><strong id="r-bigmac">0</strong></div>
+      <div class="stat"><span>Bertahan</span><strong id="r-time">60 dtk</strong></div>
+    </div>
+    <form id="form" novalidate>
+      <label><span>Nama lengkap</span>
+        <input type="text" id="f-name" name="name" autocomplete="name" maxlength="60" required>
+      </label>
+      <label><span>Kelas</span>
+        <input type="text" id="f-class" name="class" maxlength="20" placeholder="contoh: XI-2" required>
+      </label>
+      <label><span>Nomor telepon</span>
+        <input type="tel" id="f-phone" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx" required>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="f-confirm" required>
+        <span>Saya menyatakan data di atas benar dan hasil ini adalah hasil permainan saya sendiri.</span>
+      </label>
+      <p class="error" id="form-error" role="alert"></p>
+      <button class="btn" type="submit" id="submit">KONFIRMASI &amp; DAPATKAN KODE</button>
+      <p class="note">Data kamu tidak dikirim ke mana pun. Data hanya ditulis di gambar bukti yang kamu simpan sendiri.</p>
+    </form>
+  </section>
+
+  <!-- Step 2: the proof -->
+  <section class="card" id="done" hidden>
+    <div class="eyebrow pixel">SELAMAT!</div>
+    <h1 class="pixel">KODE REDEEM KAMU</h1>
+    <div class="code" id="code-text" aria-live="polite"></div>
+    <img class="proof" id="proof-img" alt="Bukti tantangan selesai beserta kode redeem">
+    <div class="actions">
+      <a class="btn" id="download" download="bukti-foodie-games.png">UNDUH BUKTI (PNG)</a>
+      <a class="btn light" href="../play/">MAIN LAGI</a>
+    </div>
+    <p class="note">Tunjukkan gambar ini di stand kami untuk menukar hadiah. Di HP, kamu juga bisa tekan lama gambarnya untuk menyimpan.</p>
+  </section>
+
+</div>
+</main>
+<footer>Foodie Games · Proyek Kokurikuler XI-2</footer>
+
+<script>
+// Shared with main.py and tools/redeem_checker.py: change all three together.
+const SECRET = 'foodie-games-xi2-2026';
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // Crockford base32
+const ROUND_SECONDS = 60;
+const $ = (id) => document.getElementById(id);
+
+async function sha256hex(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* Day number since 2026-01-01 (local date): stored in the code. */
+function dayNumber(date) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.floor((day - Date.UTC(2026, 0, 1)) / 86400000);
+}
+
+/* Redeem code: 40 bits of data (score, day, round id) + 20 check bits from
+   SHA-256 with the shared secret, written as 12 base32 characters.
+   tools/redeem_checker.py decodes and checks it the same way. */
+async function makeCode(score, day, nonce) {
+  const payload = (BigInt(Math.min(score, 1023)) << 30n) | (BigInt(day & 0xfff) << 18n) | BigInt(nonce & 0x3ffff);
+  const check = BigInt(parseInt((await sha256hex(`${SECRET}|code|${payload}`)).slice(0, 5), 16));
+  let value = (payload << 20n) | check;
+  let text = '';
+  for (let i = 0; i < 12; i++) { text = ALPHABET[Number(value & 31n)] + text; value >>= 5n; }
+  return `FG-${text.slice(0, 4)}-${text.slice(4, 8)}-${text.slice(8)}`;
+}
+
+/* The game links here with ?s=score&b=bigmacs&n=round&k=signature. */
+async function readResult() {
+  const q = new URLSearchParams(location.search);
+  const s = q.get('s'), b = q.get('b'), n = q.get('n'), k = q.get('k');
+  if (![s, b, n].every((v) => /^\d{1,7}$/.test(v || '')) || !/^[0-9a-f]{12}$/.test(k || '')) return null;
+  const expected = (await sha256hex(`${SECRET}|result|${s}|${b}|${n}`)).slice(0, 12);
+  if (expected !== k) return null;
+  return { score: Number(s), bigmacs: Number(b), nonce: Number(n), key: k };
+}
+
+function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } }
+function recall(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+
+function cleanPhone(raw) { return raw.replace(/[\s().-]/g, ''); }
+
+function validate() {
+  const name = $('f-name').value.trim(), cls = $('f-class').value.trim(), phone = cleanPhone($('f-phone').value);
+  if (name.length < 2) return ['Isi nama lengkap kamu.', 'f-name'];
+  if (!cls) return ['Isi kelas kamu.', 'f-class'];
+  if (!/^\+?\d{9,15}$/.test(phone)) return ['Nomor telepon harus 9 sampai 15 angka, contoh 081234567890.', 'f-phone'];
+  if (!$('f-confirm').checked) return ['Centang konfirmasi dulu.', 'f-confirm'];
+  return [null, null, { name, cls, phone }];
+}
+
+function fit(ctx, text, maxWidth) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  while (text.length > 1 && ctx.measureText(text + '…').width > maxWidth) text = text.slice(0, -1);
+  return text + '…';
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/* Draw the proof as a PNG (1080 x 1440, phone-friendly portrait). */
+async function drawProof(info) {
+  await Promise.all([
+    document.fonts.load('40px "Press Start 2P"'),
+    document.fonts.load('40px "Pixelify Sans"'),
+    document.fonts.load('600 40px "Pixelify Sans"'),
+  ]).catch(() => {});
+  const W = 1080, H = 1440;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const c = canvas.getContext('2d');
+  const PIXEL = '"Press Start 2P", monospace', BODY = '"Pixelify Sans", monospace';
+
+  c.fillStyle = '#1c0f0c'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#140b0d'; c.fillRect(76, 76, W - 120, H - 120);          // card shadow
+  c.fillStyle = '#3a1f17'; c.fillRect(56, 56, W - 120, H - 120);
+  c.strokeStyle = '#140b0d'; c.lineWidth = 8; c.strokeRect(60, 60, W - 128, H - 128);
+
+  const icon = await loadImage('../images/icon.png');
+  if (icon) { c.imageSmoothingEnabled = false; c.drawImage(icon, W / 2 - 80, 110, 160, 160); }
+
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#fff1d6'; c.font = `44px ${PIXEL}`; c.fillText('FOODIE GAMES', W / 2, 340);
+  c.fillStyle = '#f2b84b'; c.font = `22px ${PIXEL}`; c.fillText('BUKTI TANTANGAN SELESAI', W / 2, 395);
+
+  const when = info.date.toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const rows = [
+    ['Nama', info.name], ['Kelas', info.cls], ['Telepon', info.phone],
+    ['Skor', String(info.score)], ['Big Mac', String(info.bigmacs)],
+    ['Bertahan', `${ROUND_SECONDS} detik`], ['Tanggal', when],
+  ];
+  let y = 480;
+  c.textAlign = 'left';
+  for (const [label, value] of rows) {
+    c.fillStyle = '#f2b84b'; c.font = `36px ${BODY}`; c.fillText(label, 130, y);
+    c.fillStyle = '#fff1d6'; c.font = `600 38px ${BODY}`; c.fillText(fit(c, value, 560), 390, y);
+    c.fillStyle = '#2a1611'; c.fillRect(130, y + 22, W - 260, 4);
+    y += 78;
+  }
+
+  // Redeem code box
+  const boxY = 1060;
+  c.textAlign = 'center';
+  c.fillStyle = '#f2b84b'; c.font = `22px ${PIXEL}`; c.fillText('KODE REDEEM', W / 2, boxY - 24);
+  c.fillStyle = '#140b0d'; c.fillRect(126, boxY + 12, W - 240, 130);
+  c.fillStyle = '#f6dfb8'; c.fillRect(114, boxY, W - 240, 130);
+  c.strokeStyle = '#140b0d'; c.lineWidth = 6; c.strokeRect(117, boxY + 3, W - 246, 124);
+  c.fillStyle = '#1c0f0c'; c.font = `40px ${PIXEL}`; c.fillText(info.code, W / 2, boxY + 86);
+
+  c.fillStyle = '#f6dfb8'; c.font = `30px ${BODY}`;
+  c.fillText('Tunjukkan bukti ini di stand kami untuk menukar hadiah.', W / 2, 1270);
+  c.fillStyle = '#c9a77c'; c.font = `24px ${BODY}`;
+  c.fillText('Proyek Kokurikuler XI-2 · Foodie Games', W / 2, 1320);
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+let proofUrl = null;
+async function showProof(info) {
+  $('claim').hidden = true;
+  $('done').hidden = false;
+  $('code-text').textContent = info.code;
+  const blob = await drawProof(info);
+  if (proofUrl) URL.revokeObjectURL(proofUrl);
+  proofUrl = URL.createObjectURL(blob);
+  $('proof-img').src = proofUrl;
+  $('download').href = proofUrl;
+  $('download').download = `bukti-foodie-games-${info.code}.png`;
+  $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+(async function start() {
+  let result = null;
+  try { result = await readResult(); } catch (e) { result = null; }
+  if (!result) { $('no-result').hidden = false; return; }
+
+  // Already claimed on this device: show the same proof again.
+  const saved = recall(`foodie-claim-${result.key}`);
+  if (saved) { saved.date = new Date(saved.date); await showProof(saved); return; }
+
+  $('r-score').textContent = result.score;
+  $('r-bigmac').textContent = result.bigmacs;
+  $('r-time').textContent = `${ROUND_SECONDS} dtk`;
+  $('claim').hidden = false;
+
+  $('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const [error, field, data] = validate();
+    $('form-error').textContent = error || '';
+    if (error) { $(field).focus(); return; }
+    $('submit').disabled = true;
+    const date = new Date();
+    const code = await makeCode(result.score, dayNumber(date), result.nonce);
+    const info = { ...data, score: result.score, bigmacs: result.bigmacs, code, date };
+    store(`foodie-claim-${result.key}`, { ...info, date: date.toISOString() });
+    await showProof(info);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import random
 import sys
 from pathlib import Path
@@ -22,6 +23,14 @@ BIGMAC_FROM = 0.2                    # Big Macs can appear after this share
 BIGMAC_CHANCE = 0.06                 # chance per spawn group once allowed
 BIGMAC_COOLDOWN_SECONDS = 12         # at least this long between two Big Macs
 BIGMAC_POINTS = 5
+
+# Winning in the browser opens the Confirm Finished Game page (docs/confirm/)
+# after this many seconds, or straight away on a tap.
+CLAIM_REDIRECT_SECONDS = 3
+# Shared with docs/confirm/index.html and tools/redeem_checker.py: change all
+# three together. It only keeps casual visitors from typing a result URL by
+# hand; anyone who reads the page source can find it.
+REDEEM_SECRET = 'foodie-games-xi2-2026'
 
 # ---------------------------------------------------------------------------
 # Fixed layout and physics (canvas pixels, 60 ticks = 1 second)
@@ -447,6 +456,7 @@ class Game:
         self.spawner = Spawner(self.rng)
         self.flash_text, self.flash_ticks = '', 0
         self.bigmacs_spawned = 0
+        self.bigmacs_eaten = 0
 
     @property
     def progress(self):
@@ -534,6 +544,7 @@ class Game:
                 item.alive = False
                 player.eat()
                 if item.kind == 'bigmac':
+                    self.bigmacs_eaten += 1
                     self.score += BIGMAC_POINTS
                     self.flash_text, self.flash_ticks = f'Big Mac +{BIGMAC_POINTS}!', 90
                 else:
@@ -654,7 +665,11 @@ def draw(game, show_hitboxes, paused=False, selected=0):
         title = 'You Win!' if game.state == 'won' else 'Game Over'
         draw_text(title, 10, GOLD if game.state == 'won' else WHITE, center=(WIDTH // 2, HEIGHT // 2 - 60))
         draw_text(f'Skor : {game.score}', 5, center=(WIDTH // 2, HEIGHT // 2 + 10))
-        draw_text('R / Tap = Main Kembali, Esc = Keluar', 3, center=(WIDTH // 2, HEIGHT // 2 + 70))
+        if WEB and game.state == 'won':
+            draw_text('Tap = Klaim Hadiah', 4, GOLD, center=(WIDTH // 2, HEIGHT // 2 + 70))
+            draw_text('Membuka halaman konfirmasi...', 3, center=(WIDTH // 2, HEIGHT // 2 + 115))
+        else:
+            draw_text('R / Tap = Main Kembali, Esc = Keluar', 3, center=(WIDTH // 2, HEIGHT // 2 + 70))
     elif paused:
         draw_pause_menu(selected)
     else:
@@ -666,6 +681,23 @@ def draw(game, show_hitboxes, paused=False, selected=0):
 # ---------------------------------------------------------------------------
 # Input and main loop
 # ---------------------------------------------------------------------------
+def claim_url(game):
+    """Link to the Confirm Finished Game page carrying this round's result.
+
+    k is a short signature so the page can tell a real result from a typed-in
+    URL. n makes each win unique; the redeem code is built from it.
+    """
+    nonce = random.randrange(1 << 18)
+    message = f'{REDEEM_SECRET}|result|{game.score}|{game.bigmacs_eaten}|{nonce}'
+    signature = hashlib.sha256(message.encode()).hexdigest()[:12]
+    return f'../confirm/?s={game.score}&b={game.bigmacs_eaten}&n={nonce}&k={signature}'
+
+
+def open_claim_page(game):
+    import platform
+    platform.window.location.href = claim_url(game)
+
+
 def leave():
     """Exit Game: in the browser, go back to the website."""
     if WEB:
@@ -705,6 +737,7 @@ async def main():
     mouse_down = False     # left mouse button, real mouse only
     last_touch = -10_000   # ms; phones send a copy "mouse" click after a tap
     wait_release = False   # stops a menu click or key from also causing a jump
+    won_ticks = 0          # time on the win screen before going to the claim page
 
     while True:
         jump_tapped = False
@@ -768,6 +801,9 @@ async def main():
                     wait_release = True
                 elif game.state in ('won', 'lost'):
                     if game.end_lock <= 0:
+                        if WEB and game.state == 'won':
+                            open_claim_page(game)
+                            return
                         game, wait_release = Game(state='play'), True
                 elif paused:
                     choice = next((n for n, b in enumerate(BUTTONS) if b.collidepoint(press)), None)
@@ -787,6 +823,11 @@ async def main():
         wait_release = wait_release and held
         if game.state in ('won', 'lost') and game.end_lock > 0:
             game.end_lock -= 1
+        if WEB and game.state == 'won':
+            won_ticks += 1
+            if won_ticks >= CLAIM_REDIRECT_SECONDS * FPS:
+                open_claim_page(game)
+                return
         if not paused:
             game.update(jump_tapped or (held and not wait_release))
         draw(game, show_hitboxes, paused, selected)

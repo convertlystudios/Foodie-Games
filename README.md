@@ -2,7 +2,7 @@
 
 A short game built with **Python** and **Pygame**, where your character is challenged to get past obstacles and jump to grab food.
 
-> 🚧 **Work in progress:** the repository currently contains the game assets. The source code has not been added yet.
+> 🎮 **Play in your browser:** https://convertlystudios.github.io/Foodie-Games/play/
 
 ## 🎮 Gameplay
 
@@ -33,34 +33,59 @@ Foodie-Games/
 │   │   └── eating/       # Eating animation (frames 10–30)
 │   ├── food/             # Food sprites
 │   └── objects/          # Obstacle and wood sprites
+├── docs/                 # GitHub Pages website
+│   └── play/             # Browser version of the game (pygbag)
+├── main.py               # The game
+├── run.sh / run.bat      # Launchers
 ├── LICENSE
 └── README.md
 ```
 
 ## 🛠️ Getting Started
 
-### Prerequisites
+### Play on the web
 
-- Python 3
-- pip
+Open the website and click **SKIP TO PLAY**, or go straight to
+https://convertlystudios.github.io/Foodie-Games/play/
 
-### Installation
+### Run on your computer
+
+Requires Python 3.10 to 3.15. The first run needs internet to install pygame-ce.
 
 ```bash
 git clone https://github.com/convertlystudios/Foodie-Games.git
 cd Foodie-Games
-pip install pygame
+sh run.sh
 ```
 
-### Running the Game
+On Windows, double-click `run.bat`.
 
-Run instructions will be added once the source code is published.
+### Controls
+
+- Space / Up / click / tap: jump
+- Esc / P / the pause button: pause menu
+- R or tap: restart after game over
+- F: fullscreen (desktop only), H: show hitboxes
+
+Catch the food for points. Avoid the chili: it costs a heart.
+
+### Rebuilding the web version
+
+The web build in `docs/play/` is made with [pygbag](https://github.com/pygame-web/pygbag):
+
+```bash
+pip install pygbag
+mkdir -p /tmp/foodie-games && cp -R main.py assets /tmp/foodie-games/
+pygbag --build --title "Foodie Games" /tmp/foodie-games
+cp /tmp/foodie-games/build/web/foodie-games.tar.gz docs/play/
+```
 
 ## 🗺️ Roadmap
 
 - [x] Add game assets
-- [ ] Add game source code
-- [ ] Document controls and rules
+- [x] Add game source code
+- [x] Document controls and rules
+- [x] Playable on the web
 - [ ] Add screenshots or a gameplay GIF
 
 ## 🤝 Contributing

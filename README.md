@@ -33,6 +33,7 @@ Foodie-Games/
 │   │   └── eating/       # Eating animation (frames 10–30)
 │   ├── food/             # Food sprites
 │   └── objects/          # Obstacle and wood sprites
+├── .github/workflows/    # Builds the web game on every push
 ├── docs/                 # GitHub Pages website
 │   └── play/             # Browser version of the game (pygbag)
 ├── main.py               # The game
@@ -69,16 +70,16 @@ On Windows, double-click `run.bat`.
 
 Catch the food for points. Avoid the chili: it costs a heart.
 
-### Rebuilding the web version
+### Updating the web version
 
-The web build in `docs/play/` is made with [pygbag](https://github.com/pygame-web/pygbag):
+The browser game in `docs/play/` updates itself. When you push a change to
+`main.py` or anything in `assets/` to `main`, the **Build web game** GitHub
+Action repackages them into `docs/play/foodie-games.tar.gz` and commits it.
+GitHub Pages then publishes the new version within a few minutes.
 
-```bash
-pip install pygbag
-mkdir -p /tmp/foodie-games && cp -R main.py assets /tmp/foodie-games/
-pygbag --build --title "Foodie Games" /tmp/foodie-games
-cp /tmp/foodie-games/build/web/foodie-games.tar.gz docs/play/
-```
+Changes to the website itself (anything in `docs/`) go live on push, with no
+build step. You can also run the build by hand from the repository's
+**Actions** tab.
 
 ## 🗺️ Roadmap
 

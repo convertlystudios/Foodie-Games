@@ -1,0 +1,53 @@
+# Rebuilds the browser version of the game (docs/play/foodie-games.tar.gz)
+# whenever the game code or its images change on main, and commits it so
+# GitHub Pages serves the new version.
+#
+# The package is what pygbag would make: main.py and assets/ inside a
+# top-level "assets/" folder. docs/play/index.html loads it in the browser.
+
+name: Build web game
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - main.py
+      - assets/**
+      - .github/workflows/build-web.yml
+  workflow_dispatch:   # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package main.py and assets
+        run: |
+          # Fixed order, dates and owners so the same files always give the same package.
+          tar --sort=name --mtime='2000-01-01 00:00:00 UTC' \
+              --owner=0 --group=0 --numeric-owner \
+              --transform 's,^,assets/,' \
+              -cf - main.py assets | gzip -n -9 > docs/play/foodie-games.tar.gz
+          echo "Packaged files:"
+          tar tzf docs/play/foodie-games.tar.gz | wc -l
+
+      - name: Commit the new package
+        run: |
+          if git diff --quiet -- docs/play/foodie-games.tar.gz; then
+            echo "Web game already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/play/foodie-games.tar.gz
+          git commit -m "Rebuild web game from ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push origin HEAD:main

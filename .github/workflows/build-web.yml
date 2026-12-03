@@ -59,15 +59,24 @@ jobs:
           echo "Packaged files:"
           tar tzf docs/play/foodie-games.tar.gz | wc -l
 
+      # The play page asks for foodie-games.tar.gz?v=<fingerprint of the package>.
+      # A new package gets a new address, so phones never pair a fresh page
+      # with an old package they still have cached (GitHub Pages caches 10 min).
+      - name: Stamp the package version into the play page
+        run: |
+          v=$(sha256sum docs/play/foodie-games.tar.gz | cut -c1-12)
+          sed -i -E "s/foodie-games\.tar\.gz\?v=[0-9a-f]+/foodie-games.tar.gz?v=$v/" docs/play/index.html
+          grep -q "foodie-games.tar.gz?v=$v" docs/play/index.html
+
       - name: Commit the new package
         run: |
-          if git diff --quiet -- docs/play/foodie-games.tar.gz; then
+          if git diff --quiet -- docs/play/foodie-games.tar.gz docs/play/index.html; then
             echo "Web game already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/play/foodie-games.tar.gz
+          git add docs/play/foodie-games.tar.gz docs/play/index.html
           git commit -m "Rebuild web game from ${GITHUB_SHA::7}"
           git pull --rebase origin main
           git push origin HEAD:main

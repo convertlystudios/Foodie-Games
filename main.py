@@ -147,12 +147,19 @@ MIDDLE = HEIGHT // 2
 
 
 def window_size():
-    """Size of the game's box on the page in CSS pixels (desktop window: 16:9)."""
+    """Size of the space the game may use, in CSS pixels (desktop window: 16:9).
+
+    In the browser that is the page's #stage box: the screen minus the notch,
+    status bar and home bar (see docs/play/index.html).
+    """
     if WEB:
         import platform
-        canvas = platform.window.document.getElementById('canvas')
-        if canvas and canvas.clientWidth and canvas.clientHeight:
-            return canvas.clientWidth, canvas.clientHeight
+        stage = platform.window.document.getElementById('stage')
+        if stage and stage.clientWidth > 0 and stage.clientHeight > 0:
+            return stage.clientWidth, stage.clientHeight
+        width, height = platform.window.innerWidth, platform.window.innerHeight
+        if width > 0 and height > 0:
+            return width, height
     return BASE_WIDTH, HEIGHT
 
 

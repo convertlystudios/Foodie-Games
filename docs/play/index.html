@@ -44,7 +44,7 @@ async def custom_site():
                 zip_ref.extractall(appdir.as_posix())
     else:
         import tarfile
-        async with platform.fopen("foodie-games.tar.gz", "rb") as archive:
+        async with platform.fopen("foodie-games.tar.gz?v=87a3fc204465", "rb") as archive:
             tar = tarfile.open(fileobj=archive, mode="r:gz")
             tar.extractall(path=appdir.as_posix(), filter='tar')
             tar.close()
@@ -143,7 +143,7 @@ config = {
     xtermjs : "1" ,
     _sdl2 : "canvas",
     user_canvas : 0,
-    user_canvas_managed : 1,   // the page's CSS sizes the canvas (see canvas#canvas below)
+    user_canvas_managed : 1,   // this page places the canvas itself (see fit_canvas below)
     gui_divider : 2,
     ume_block : 0,
     can_close : 0,
@@ -288,19 +288,27 @@ function show_infobox() {
            border: 1px solid black;
         }
 
-        /* The game fills the screen in any orientation, clear of notches and
-           the home bar. main.py gives the canvas this box's exact shape, so it
-           is never cropped or stretched. */
+        /* #stage is the space the game may use: the screen minus the notch,
+           status bar and home bar. It is invisible; main.py reads its size
+           and draws a canvas of the same shape. The script at the end of the
+           page then fits the canvas inside it at the canvas's own shape, so
+           the picture is never stretched or cut, even for a moment. */
+        #stage {
+            position: fixed;
+            top: env(safe-area-inset-top, 0px);
+            right: env(safe-area-inset-right, 0px);
+            bottom: env(safe-area-inset-bottom, 0px);
+            left: env(safe-area-inset-left, 0px);
+            visibility: hidden;
+            pointer-events: none;
+        }
         canvas#canvas {
             position: fixed !important;
             margin: 0 !important;
-            top: env(safe-area-inset-top, 0px) !important;
-            left: env(safe-area-inset-left, 0px) !important;
             right: auto !important;
             bottom: auto !important;
-            width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
-            height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-            height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+            /* Pixel art: show each game pixel as a sharp block, not a blur. */
+            image-rendering: pixelated;
         }
     </style>
 
@@ -318,6 +326,8 @@ function show_infobox() {
 </head>
 
 <body>
+
+    <div id="stage"></div>
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->
@@ -404,6 +414,31 @@ frameborder="1"
     // Position of the latest press on the game canvas (0..1 of its width and
     // height), read by main.py. SDL only updates the mouse position on moves,
     // so a click that comes without a move would otherwise land elsewhere.
+    // Fit the canvas inside #stage at its own shape: as big as possible,
+    // centred, never stretched. Checked every frame, so a rotation or a new
+    // canvas size from main.py is picked up straight away.
+    (function fit_canvas() {
+        const stage = document.getElementById("stage");
+        const canvas = document.getElementById("canvas");
+        let last = "";
+        function fit() {
+            const box = stage.getBoundingClientRect();
+            const w = canvas.width, h = canvas.height;
+            const key = [box.left, box.top, box.width, box.height, w, h].join();
+            if (key !== last && w > 1 && h > 1 && box.width > 0 && box.height > 0) {
+                last = key;
+                const scale = Math.min(box.width / w, box.height / h);
+                const style = canvas.style;
+                style.setProperty("width", w * scale + "px", "important");
+                style.setProperty("height", h * scale + "px", "important");
+                style.setProperty("left", box.left + (box.width - w * scale) / 2 + "px", "important");
+                style.setProperty("top", box.top + (box.height - h * scale) / 2 + "px", "important");
+            }
+            requestAnimationFrame(fit);
+        }
+        fit();
+    })();
+
     window.lastPressX = -1;
     window.lastPressY = -1;
     document.addEventListener("pointerdown", (e) => {

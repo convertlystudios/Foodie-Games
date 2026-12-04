@@ -161,3 +161,8 @@ Contributions are welcome:
 ## 📄 License
 
 This project is licensed under the [Mozilla Public License 2.0](LICENSE).
+
+## 🧾 Booth cashier
+
+`tools/cashier.html` checks and redeems codes, records player names, and makes replacement codes for crashed games.
+Records are never stored in this repository.

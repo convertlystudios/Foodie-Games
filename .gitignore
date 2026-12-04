@@ -5,3 +5,4 @@ build/
 
 # Booth list of redeemed codes (stays on the staff computer)
 tools/redeemed_codes.csv
+tools/*.csv

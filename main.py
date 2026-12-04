@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import hashlib
 import math
 import random
@@ -103,8 +104,10 @@ def lerp(a, b, t):
 # ---------------------------------------------------------------------------
 # Assets (all loaded once at start; nothing is fetched during play)
 # ---------------------------------------------------------------------------
-def load(path, size):
-    image = pygame.image.load(ASSETS / path).convert_alpha()
+def load(path, size, alpha=True):
+    """alpha=False for pictures with no transparency: they blit much faster."""
+    image = pygame.image.load(ASSETS / path)
+    image = image.convert_alpha() if alpha else image.convert()
     return pygame.transform.scale(image, size)
 
 
@@ -121,12 +124,28 @@ eat_frames = load_frames('character/eating', 'character-frame30')
 food_images = [load(f'food/{name}.png', (ITEM_SIZE, ITEM_SIZE)) for name in FOODS]
 bigmac_image = load('food/bigmac.png', (ITEM_SIZE, ITEM_SIZE))
 chili_image = load('food/chili.png', (ITEM_SIZE, ITEM_SIZE))
-ground_image = load('objects/wood.png', (GROUND_SIZE, GROUND_SIZE))
-crate_image = load('objects/obstacle2.png', (CRATE_SIZE, CRATE_SIZE))
-shelf_image = load('objects/wood.png', (CRATE_SIZE, CRATE_SIZE)).subsurface((0, 0, CRATE_SIZE, SHELF_HEIGHT))
+ground_image = load('objects/wood.png', (GROUND_SIZE, GROUND_SIZE), alpha=False)
+crate_image = load('objects/obstacle2.png', (CRATE_SIZE, CRATE_SIZE), alpha=False)
+shelf_image = load('objects/wood.png', (CRATE_SIZE, CRATE_SIZE), alpha=False).subsurface((0, 0, CRATE_SIZE, SHELF_HEIGHT))
 heart_source = pygame.image.load(ASSETS / 'heart(1).png').convert_alpha()
 heart_image = pygame.transform.smoothscale(
     heart_source.subsurface(heart_source.get_bounding_rect()), (HEART_SIZE, HEART_SIZE - 4))
+_tiled_cache = {}
+
+
+def tiled(image, tiles, down):
+    """tiles copies of image in a column (down) or a row, built once and cached."""
+    key = (id(image), tiles, down)
+    surface = _tiled_cache.get(key)
+    if surface is None:
+        w, h = image.get_size()
+        surface = pygame.Surface((w, h * tiles) if down else (w * tiles, h)).convert()
+        for n in range(tiles):
+            surface.blit(image, (0, n * h) if down else (n * w, 0))
+        _tiled_cache[key] = surface
+    return surface
+
+
 glow_image = pygame.Surface((ITEM_SIZE, ITEM_SIZE), pygame.SRCALPHA)
 pygame.draw.circle(glow_image, (255, 220, 90, 90), (ITEM_SIZE // 2, ITEM_SIZE // 2), ITEM_SIZE // 2 - 6)
 
@@ -172,8 +191,9 @@ def layout_for(window_w, window_h):
 
 def fit_window(size):
     """Resize the canvas, and everything placed from its size."""
-    global WIDTH, VIEW_H, WORLD_Y, MIDDLE, screen, world, backdrop, pause_shade
-    global BUTTONS, PAUSE_BUTTON, PAUSE_TOUCH_AREA
+    global WIDTH, VIEW_H, WORLD_Y, MIDDLE, screen, world, backdrop, pause_shade, ground_strip, floor_strip
+    global BUTTONS, PAUSE_BUTTON, PAUSE_TOUCH_AREA, scenery_ok
+    scenery_ok = False   # new canvas: paint everything on the next frame
     WIDTH, VIEW_H = size
     WORLD_Y = round((VIEW_H - HEIGHT) * BAND_POSITION)
     MIDDLE = WORLD_Y + HEIGHT // 2   # menus and messages centre on the band, clear of the HUD
@@ -185,7 +205,19 @@ def fit_window(size):
     image_w, image_h = background_source.get_size()
     scale = max(WIDTH / image_w, cover_h / image_h)
     big = pygame.transform.scale(background_source, (math.ceil(image_w * scale), math.ceil(image_h * scale)))
-    backdrop = big.subsurface(((big.get_width() - WIDTH) // 2, big.get_height() - cover_h, WIDTH, cover_h)).copy()
+    # Only down to the ground's top: the planks always cover the rest.
+    backdrop = big.subsurface(((big.get_width() - WIDTH) // 2, big.get_height() - cover_h,
+                               WIDTH, WORLD_Y + GROUND_TOP)).copy()
+    # Ground and floor as one strip each, a tile wider than the canvas so it can
+    # scroll by up to a tile: one blit per frame instead of one per tile.
+    tiles_across = WIDTH // GROUND_SIZE + 2
+    ground_strip = tiled(ground_image, tiles_across, down=False)
+    floor_h = VIEW_H - WORLD_Y - HEIGHT
+    floor_strip = None
+    if floor_h > 0:
+        floor_strip = pygame.Surface((tiles_across * GROUND_SIZE, floor_h)).convert()
+        for y in range(0, floor_h, GROUND_SIZE):
+            floor_strip.blit(tiled(floor_image, tiles_across, down=False), (0, y))
     pause_shade = pygame.Surface((WIDTH, VIEW_H), pygame.SRCALPHA)
     pause_shade.fill((0, 0, 0, 160))
     BUTTONS = tuple(pygame.Rect(WIDTH // 2 - 200, MIDDLE - 40 + n * 90, 400, 68) for n in range(2))
@@ -207,6 +239,18 @@ FEET_LEFT = PLAYER_X + BODY.x + 20      # the part of the body that stands on th
 FEET_RIGHT = PLAYER_X + BODY.right - 20
 ITEM_HITS = {id(image): image.get_bounding_rect()
              for image in food_images + [bigmac_image, chili_image]}
+
+
+def accelerate(surface):
+    """Run-length encode a sprite: SDL then skips its transparent runs and
+    copies its opaque runs whole, about 4x faster than blending every pixel.
+    Only for surfaces that are never drawn on or measured again."""
+    surface.set_alpha(255, pygame.RLEACCEL)
+    return surface
+
+
+for _sprite in idle_frames + eat_frames + food_images + [bigmac_image, chili_image, heart_image, glow_image]:
+    accelerate(_sprite)
 
 
 # ---------------------------------------------------------------------------
@@ -550,10 +594,12 @@ class Game:
         uid, self.next_uid = self.next_uid, self.next_uid + 1
         if kind == 'crate':
             height = spec[2] * CRATE_SIZE
-            entity.setup(kind, crate_image, x, GROUND_TOP - height, CRATE_SIZE, height, uid, spec[2])
+            entity.setup(kind, tiled(crate_image, spec[2], down=True), x, GROUND_TOP - height,
+                         CRATE_SIZE, height, uid, spec[2])
             self.blocks.append(entity)
         elif kind == 'shelf':
-            entity.setup(kind, shelf_image, x, spec[2], spec[3] * CRATE_SIZE, SHELF_HEIGHT, uid, spec[3])
+            entity.setup(kind, tiled(shelf_image, spec[3], down=False), x, spec[2],
+                         spec[3] * CRATE_SIZE, SHELF_HEIGHT, uid, spec[3])
             self.blocks.append(entity)
         else:
             image = {'chili': chili_image, 'bigmac': bigmac_image}.get(kind)
@@ -656,25 +702,31 @@ _text_cache = {}
 
 
 def text_surface(text, scale, color):
-    """Rendered text is cached: the HUD only changes a few times a second."""
+    """Text with its drop shadow, cached: the HUD only changes a few times a second."""
     key = (text, scale, color)
     surface = _text_cache.get(key)
     if surface is None:
         if len(_text_cache) > 256:
             _text_cache.clear()
-        surface = _text_cache[key] = render_text(text, scale, color)
+        front = render_text(text, scale, color)
+        surface = pygame.Surface((front.get_width() + scale, front.get_height() + scale), pygame.SRCALPHA)
+        surface.blit(render_text(text, scale, SHADOW), (scale, scale))
+        surface.blit(front, (0, 0))
+        _text_cache[key] = surface = accelerate(surface)
     return surface
 
 
 def draw_text(text, scale=4, color=WHITE, **position):
     surface = text_surface(text, scale, color)
-    rect = surface.get_rect(**position)
-    screen.blit(text_surface(text, scale, SHADOW), rect.move(scale, scale))
+    # Place the letters (not letters + shadow) where asked.
+    rect = pygame.Rect(0, 0, surface.get_width() - scale, surface.get_height() - scale)
+    for anchor, value in position.items():
+        setattr(rect, anchor, value)
     screen.blit(surface, rect)
 
 
 def draw_pause_menu(selected):
-    screen.blit(pause_shade, (0, 0))
+    shade()
     draw_text('Paused', 10, center=(WIDTH // 2, MIDDLE - 130))
     for n, (label, button) in enumerate(zip(MENU_OPTIONS, BUTTONS)):
         pygame.draw.rect(screen, (214, 140, 60) if n == selected else (110, 72, 48), button)
@@ -682,26 +734,25 @@ def draw_pause_menu(selected):
         draw_text(label, center=button.center)
 
 
+scenery_ok = False   # the canvas above the band already shows the backdrop
+
+
 def draw_world(game, show_hitboxes):
-    screen.blit(backdrop, (0, 0))
+    global scenery_ok
+    if scenery_ok:   # only the band's own strip of picture changes
+        screen.blit(backdrop, (0, WORLD_Y), (0, WORLD_Y, WIDTH, GROUND_TOP))
+    else:
+        screen.blit(backdrop, (0, 0))
+        scenery_ok = True
     offset = int(game.distance) % GROUND_SIZE
-    for y in range(WORLD_Y + HEIGHT, VIEW_H, GROUND_SIZE):   # floor below the band
-        for x in range(-offset, WIDTH, GROUND_SIZE):
-            screen.blit(floor_image, (x, y))
+    if floor_strip:   # floor below the band on tall screens
+        screen.blit(floor_strip, (-offset, WORLD_Y + HEIGHT))
     # The band, in world coordinates.
-    for x in range(-offset, WIDTH, GROUND_SIZE):
-        world.blit(ground_image, (x, GROUND_TOP))
+    world.blit(ground_strip, (-offset, GROUND_TOP))
     blink = (game.tick // 4) % 2
     for block in game.blocks:
-        if block.broken and blink:
-            continue
-        x, y = block.rect.topleft
-        if block.kind == 'crate':
-            for n in range(block.tiles):
-                world.blit(crate_image, (x, y + n * CRATE_SIZE))
-        else:
-            for n in range(block.tiles):
-                world.blit(shelf_image, (x + n * CRATE_SIZE, y))
+        if not (block.broken and blink):
+            world.blit(block.image, block.rect)
     for item in game.items:
         if item.alive:
             if item.kind == 'bigmac':
@@ -718,6 +769,13 @@ def draw_world(game, show_hitboxes):
             pygame.draw.rect(world, (0, 160, 255), block.rect, 2)
 
 
+def shade():
+    """Darken the whole canvas for a menu (the scenery must be redrawn after)."""
+    global scenery_ok
+    screen.blit(pause_shade, (0, 0))
+    scenery_ok = False
+
+
 def draw(game, show_hitboxes, paused=False, selected=0):
     draw_world(game, show_hitboxes)
     for n in range(min(game.lives, MAX_LIVES)):
@@ -730,12 +788,12 @@ def draw(game, show_hitboxes, paused=False, selected=0):
         draw_text(game.flash_text, 5, GOLD, center=(WIDTH // 2, WORLD_Y + 120))
 
     if game.state == 'ready':
-        screen.blit(pause_shade, (0, 0))
+        shade()
         draw_text('Foodie Games', 9, center=(WIDTH // 2, MIDDLE - 70))
         draw_text(f'Bertahan {GAME_DURATION_SECONDS} detik!', 4, center=(WIDTH // 2, MIDDLE))
         draw_text('Tap / Space = Mulai', 4, GOLD, center=(WIDTH // 2, MIDDLE + 60))
     elif game.state in ('won', 'lost'):
-        screen.blit(pause_shade, (0, 0))
+        shade()
         title = 'You Win!' if game.state == 'won' else 'Game Over'
         draw_text(title, 10, GOLD if game.state == 'won' else WHITE, center=(WIDTH // 2, MIDDLE - 60))
         draw_text(f'Skor : {game.score}', 5, center=(WIDTH // 2, MIDDLE + 10))
@@ -779,6 +837,34 @@ def leave():
         platform.window.location.href = '../'
 
 
+FRAME_MS = 1000 / FPS   # one game tick
+
+
+MAX_CATCHUP_TICKS = 4   # most ticks in one frame (15 fps still plays at full speed)
+SNAP_MS = 1.5           # frame times this close to whole ticks count as whole ticks
+
+
+def steps_for_frame(lag_ms, elapsed_ms):
+    """How many game ticks to run this frame, and the time left over.
+
+    The game is built on 60 ticks a second. A phone that only draws 30 frames
+    a second must run 2 ticks per frame, or the whole game plays in slow motion.
+    lag_ms is the unplayed time carried over from the last frame, elapsed_ms
+    the real time since the last frame. Returns (ticks, new lag_ms).
+    """
+    # Browsers report jittery frame times (15.9, 17.4, ...). Snapping them to
+    # whole ticks stops a 60 Hz screen alternating 0 and 2 ticks per frame.
+    ticks_in = round(elapsed_ms / FRAME_MS)
+    if ticks_in and abs(elapsed_ms - ticks_in * FRAME_MS) < SNAP_MS:
+        elapsed_ms = ticks_in * FRAME_MS
+    lag_ms += elapsed_ms
+    ticks = int(lag_ms // FRAME_MS)
+    if ticks > MAX_CATCHUP_TICKS:
+        # A long stall (loading, the tab hidden): don't fast-forward through it.
+        return MAX_CATCHUP_TICKS, 0.0
+    return ticks, lag_ms - ticks * FRAME_MS
+
+
 def click_position(event):
     """Where a mouse click happened, in canvas pixels.
 
@@ -804,6 +890,12 @@ def finger_position(event):
 
 
 async def main():
+    # Move every start-up object (images, tables) out of the garbage collector's
+    # reach, and collect rarely: a full collection on an old phone is a
+    # visible hitch, and the game makes almost no garbage while playing.
+    gc.collect()
+    gc.freeze()
+    gc.set_threshold(50_000, 50, 100)
     game = Game()
     show_hitboxes = paused = False
     selected = 0
@@ -813,10 +905,11 @@ async def main():
     wait_release = False   # stops a menu click or key from also causing a jump
     won_ticks = 0          # time on the win screen before going to the claim page
     frame = 0              # counts every loop, paused or not
-
+    lag = 0.0              # ms of real time not yet played (see steps_for_frame)
+    jump_tapped = False    # a tap waiting for the next game tick
+    shown = None           # what a still screen (menu, title, result) last drew
 
     while True:
-        jump_tapped = False
         for event in pygame.event.get():
             kind = event.type
             if kind == pygame.QUIT:
@@ -896,7 +989,7 @@ async def main():
 
         # The window was resized or the phone rotated: give the canvas the new shape.
         frame += 1
-        if WEB and frame % 15 == 0:
+        if WEB and frame % 30 == 0:
             size = layout_for(*window_size())
             if size != screen.get_size():
                 fit_window(size)
@@ -904,19 +997,33 @@ async def main():
         keys = pygame.key.get_pressed()
         held = keys[pygame.K_SPACE] or keys[pygame.K_UP] or mouse_down or bool(fingers)
         wait_release = wait_release and held
-        if game.state in ('won', 'lost') and game.end_lock > 0:
-            game.end_lock -= 1
-        if WEB and game.state == 'won':
-            won_ticks += 1
-            if won_ticks >= CLAIM_REDIRECT_SECONDS * FPS:
-                open_claim_page(game)
-                return
-        if not paused:
-            game.update(jump_tapped or (held and not wait_release))
-        draw(game, show_hitboxes, paused, selected)
-        pygame.display.flip()
-        clock.tick(FPS)
-        await asyncio.sleep(0)  # lets the browser draw the frame
+        # Run as many ticks as the real time asks for, then draw once.
+        # In the browser the page already paces frames; clock.tick(FPS) would
+        # wait inside SDL_Delay, which there blocks the page instead of sleeping.
+        steps, lag = steps_for_frame(lag, clock.tick() if WEB else clock.tick(FPS))
+        for _ in range(steps):
+            if game.state in ('won', 'lost') and game.end_lock > 0:
+                game.end_lock -= 1
+            if WEB and game.state == 'won':
+                won_ticks += 1
+                if won_ticks >= CLAIM_REDIRECT_SECONDS * FPS:
+                    open_claim_page(game)
+                    return
+            if not paused:
+                game.update(jump_tapped or (held and not wait_release))
+            jump_tapped = False   # a tap is one jump, however many ticks run
+        # Draw only when the picture changed: a menu or result screen is drawn
+        # once, and a frame with no tick (120 Hz screens) shows the last one.
+        if game.state == 'play' and not paused:
+            changed, shown = steps > 0 or not scenery_ok, None
+        else:
+            still = (id(game), game.state, paused, selected, show_hitboxes,
+                     bool(game.flash_ticks), screen.get_size())
+            changed, shown = still != shown, still
+        if changed:
+            draw(game, show_hitboxes, paused, selected)
+            pygame.display.flip()
+        await asyncio.sleep(0)   # lets the browser draw the frame
 
 
 if __name__ == '__main__':

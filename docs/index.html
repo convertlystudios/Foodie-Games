@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Foodie Games</title>
-<link rel="icon" href="images/icon.png">
+<meta name="description" content="Foodie Games: lompat, tangkap makanan, hindari cabai, dan menangkan hadiah dari stand kokurikuler XI-2.">
+<link rel="icon" href="images/icon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <meta name="theme-color" content="#3a1f17">
@@ -12,59 +13,163 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Foodie Games">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Open the font connections while the HTML is still arriving. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&amp;family=Press+Start+2P&amp;display=swap">
+<!-- The hero picture is a CSS background, found late unless we ask for it now. -->
+<link rel="preload" as="image" href="images/cafe.jpg" fetchpriority="high">
 <style>
-body{margin:0}
+:root{--ink:#140b0d;--page:#1c0f0c;--panel:#3a1f17;--text:#f6dfb8;--head:#fff1d6;--gold:#f2b84b}
+*,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-a{color:#f2b84b}a:hover{color:#ffd98a}
-.hero{background:#3a1f17 url(images/cafe.jpg) center/cover no-repeat;image-rendering:pixelated}
-.btn:hover{filter:brightness(1.1)}
-.btn:active{translate:3px 3px}
+body{margin:0;background:var(--page);color:var(--text);font:20px/1.5 'Pixelify Sans',monospace}
+a{color:var(--gold)}a:hover{color:#ffd98a}
+h1,h2,h3,p,figure{margin:0}
+img{max-width:100%}
+.px{font-family:'Press Start 2P',monospace;line-height:1.5}
+.eyebrow{font-size:11px;color:var(--gold)}
+h1{font-size:clamp(28px,5vw,48px);color:var(--head)}
+h2{font-size:clamp(20px,3vw,30px);color:var(--head)}
+h3{font-size:13px;color:var(--gold)}
+.box{background:var(--panel);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+.stack{display:flex;flex-direction:column}
+
+/* Header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;background:var(--panel);border-bottom:6px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--head)}
+.top nav{display:flex;flex-wrap:wrap;gap:8px}
+.top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:var(--head);text-decoration:none;font-size:19px}
+
+/* Hero */
+.hero{min-height:640px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:48px;padding:64px 24px 48px;background:var(--panel) url(images/cafe.jpg) center/cover no-repeat;image-rendering:pixelated}
+.intro{max-width:600px;padding:36px;gap:22px;align-self:center}
+.intro p{font-size:22px}
+.buttons{display:flex;flex-wrap:wrap;gap:20px}
+.stand{align-items:center}
+.stand img{image-rendering:pixelated}
+.counter{width:220px;height:96px;border:6px solid var(--ink);background:repeating-linear-gradient(0deg,#b87a3d 0 24px,#7a4a25 24px 30px)}
 @media (prefers-reduced-motion:no-preference){.bob{animation:bob 1s steps(2) infinite}}
 @keyframes bob{50%{translate:0 -8px}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);font-size:13px;text-decoration:none;cursor:pointer;color:var(--page);background:var(--gold)}
+.btn:hover{color:var(--page);filter:brightness(1.1)}
+.btn:active{translate:3px 3px}
+.btn.cream{background:var(--text)}
+.btn.big{min-height:64px;font-size:15px}
+
+/* Sections */
+section[id]{padding:72px 24px;border-top:6px solid var(--ink);background:#2a1611}
+.wrap{max-width:1080px;margin:0 auto;gap:36px}
+.title{gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.card{padding:24px;gap:12px}
+.facts{display:flex;flex-wrap:wrap;gap:16px 40px}
+#preview{background:#4a4420}
+.shots figure{gap:10px}
+.shots img{display:block;width:100%;height:auto;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{gap:14px}
+.steps h3{color:var(--head)}
+.num{width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:var(--gold);color:var(--page);font-size:16px}
+#play{background:#6b3a24}
+.ready{padding:40px 28px;align-items:center;text-align:center;gap:24px}
+.ready .buttons{justify-content:center}
+#install-done{color:var(--gold)}
+#install-help{max-width:560px;width:100%;padding:24px;background:#24130f;border:4px solid var(--ink);text-align:left;gap:14px}
+#install-help ol{margin:0;padding-left:24px}
+footer{padding:28px 24px;text-align:center;background:var(--ink)}
 </style>
 </head>
 <body>
-<div style="background: #1c0f0c; color: #f6dfb8; font-family: 'Pixelify Sans', monospace; font-size: 20px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; background: #3a1f17; border-bottom: 6px solid #140b0d">
-<div style="display: flex; align-items: center; gap: 14px"><img src="images/icon.png" alt="Game app icon" style="width: 52px; height: 52px"><span style="font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 14px; color: #fff1d6">FOODIE GAMES</span></div>
-<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px"><a href="#about" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #fff1d6; text-decoration: none; font-size: 19px">About</a><a href="#preview" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #fff1d6; text-decoration: none; font-size: 19px">Preview</a><a href="#how" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #fff1d6; text-decoration: none; font-size: 19px">How to play</a><a href="#play" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #fff1d6; text-decoration: none; font-size: 19px">Play</a></nav>
+<header class="top">
+  <div class="brand px"><img src="images/icon-104.png" alt="Game app icon" width="52" height="52">FOODIE GAMES</div>
+  <nav aria-label="Main"><a href="#about">About</a><a href="#preview">Preview</a><a href="#how">How to play</a><a href="#play">Play</a></nav>
 </header>
-<section class="hero" style="min-height: 640px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 48px; padding: 64px 24px 48px; box-sizing: border-box">
-<div style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; max-width: 600px; padding: 36px; display: flex; flex-direction: column; gap: 22px; align-self: center">
-<div style="font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 11px; color: #f2b84b">NOW SERVING AT OUR BOOTH!</div>
-<h1 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: clamp(28px, 5vw, 48px); color: #fff1d6">FOODIE<br>GAMES</h1>
-<p style="margin: 0; font-size: 22px">Lompat untuk mendapatkan makanan yang karakter inginkan dan hindari hambatan untuk mendapatkan hadiah dari stand kokurikuler kami!</p>
-<div style="display: flex; flex-wrap: wrap; gap: 20px"><a class="btn" href="play/" style="display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 13px; text-decoration: none; cursor: pointer; box-sizing: border-box; background: #f6dfb8; color: #1c0f0c">SKIP TO PLAY</a><a class="btn" href="https://github.com/convertlystudios/Foodie-Games" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 13px; text-decoration: none; cursor: pointer; box-sizing: border-box; background: #f2b84b; color: #1c0f0c">GITHUB REPO</a></div>
-</div>
-<div style="display: flex; flex-direction: column; align-items: center">
-<img class="bob" src="images/character.png" alt="Pixel art game character in a red shirt and blue overalls" style="width: 181px; height: 240px; image-rendering: pixelated">
-<div aria-hidden="true" style="width: 220px; height: 96px; border: 6px solid #140b0d; box-sizing: border-box; background: repeating-linear-gradient(0deg, #b87a3d 0 24px, #7a4a25 24px 30px)"></div>
-</div>
+
+<section class="hero">
+  <div class="intro box stack">
+    <div class="px eyebrow">NOW SERVING AT OUR BOOTH!</div>
+    <h1 class="px">FOODIE<br>GAMES</h1>
+    <p>Lompat untuk mendapatkan makanan yang karakter inginkan dan hindari hambatan untuk mendapatkan hadiah dari stand kokurikuler kami!</p>
+    <div class="buttons">
+      <a class="btn cream px" href="play/">SKIP TO PLAY</a>
+      <a class="btn px" href="https://github.com/convertlystudios/Foodie-Games" target="_blank" rel="noopener noreferrer">GITHUB REPO</a>
+    </div>
+  </div>
+  <div class="stand stack">
+    <img class="bob" src="images/character.png" alt="Pixel art game character in a red shirt and blue overalls" width="181" height="240" fetchpriority="high">
+    <div class="counter" aria-hidden="true"></div>
+  </div>
 </section>
-<section id="about" style="background: #2a1611; padding: 72px 24px; border-top: 6px solid #140b0d"><div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px"><div style="display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 11px; color: #f2b84b">ABOUT</div><h2 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: clamp(20px, 3vw, 30px); color: #fff1d6">ABOUT GAME</h2></div><p style="margin: 0; max-width: 720px">Game ini merupakan bagian dari proyek Kokurikuler Kelas XI-2 SMAK Penabur Gading Serpong. Stand kami menawarkan makanan snack mochi yang menarik!</p><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px"><div style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #f2b84b">JUMP! JUMP! JUMP!</h3><p style="margin: 0">Lompat karaktermu untuk mendapatkan makanan-makanan untuk mendapatkan poin!</p></div><div style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #f2b84b">KEJAR WAKTU!</h3><p style="margin: 0">Semakin lama kamu bermain dan menghindari hambatan, semakin sulit level yang kamu lalui.</p></div><div style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #f2b84b">NATIVE PYTHON</h3><p style="margin: 0">Game dibuat menggunakan Python dan PyGame serta tersedia melalui repository Github apabila ingin melihat source code.</p></div></div><div style="display: flex; flex-wrap: wrap; gap: 16px 40px"><span>Play time: 30 - 60 seconds</span><span>Players: Singleplayer</span><span>Difficulty: Level 1 to 10</span></div></div></section><section id="preview" style="background: #4a4420; padding: 72px 24px; border-top: 6px solid #140b0d"><div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px"><div style="display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 11px; color: #f2b84b">PREVIEW</div><h2 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: clamp(20px, 3vw, 30px); color: #fff1d6">TAKE A PEEK</h2></div><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px"><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="images/shot1.jpg" alt="Level 1 dengan tiga hati dan sebuah waffle di udara" style="width: 100%; height: auto; display: block; box-sizing: border-box; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d"><figcaption>Level 1: mulai dengan tiga nyawa dan waffle yang melayang.</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="images/shot2.jpg" alt="Level 3 dengan satu hati, dango, lasagna, botol air, dan cabai" style="width: 100%; height: auto; display: block; box-sizing: border-box; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d"><figcaption>Level 3: makin banyak makanan datang, pilih lompatanmu!</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="images/shot3.jpg" alt="Level 3 dengan tumpukan dua box, dango, dan burrito" style="width: 100%; height: auto; display: block; box-sizing: border-box; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d"><figcaption>Awas tumpukan box! Lompati hambatan sambil mengumpulkan skor.</figcaption></figure></div></div></section><section id="how" style="background: #2a1611; padding: 72px 24px; border-top: 6px solid #140b0d"><div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px"><div style="display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 11px; color: #f2b84b">THE RECIPE</div><h2 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: clamp(20px, 3vw, 30px); color: #fff1d6">HOW TO PLAY</h2></div><ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px"><li style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 14px"><div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #f2b84b; color: #1c0f0c; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 16px">1</div><h3 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #fff1d6">LOMPAT</h3><p style="margin: 0">Karakter akan menunjukkan makanan yang diinginkan. Pemain harus melompat pada interval yang tepat agar dapat mengenai hitbox makanan dan menambah poin.</p></li><li style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 14px"><div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #f2b84b; color: #1c0f0c; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 16px">2</div><h3 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #fff1d6">HINDARI</h3><p style="margin: 0">Pemain harus menghindari hambatan berupa box berterbangan dan makanan yang tidak diinginkan karakter.</p></li><li style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 14px"><div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #f2b84b; color: #1c0f0c; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 16px">3</div><h3 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #fff1d6">DAPATKAN TOPPING!</h3><p style="margin: 0">Pemain yang mampu menyelesaikan tantangan game akan mendapatkan redeem code.&nbsp;</p></li></ol></div></section><section id="play" style="background: #6b3a24; padding: 72px 24px; border-top: 6px solid #140b0d"><div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px"><div style="background: #3a1f17; border: 4px solid #140b0d; box-shadow: 8px 8px 0 #140b0d; box-sizing: border-box; padding: 40px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px">
-<img src="images/icon.png" alt="" style="width: 120px; height: 120px">
-<h2 style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: clamp(20px, 3vw, 30px); color: #fff1d6">READY TO PLAY?</h2>
-<p style="margin: 0">Available for iPhone and Android as web app (PWA).</p>
-<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px">
-<a class="btn" href="play/" style="display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 15px; text-decoration: none; cursor: pointer; box-sizing: border-box; color: #1c0f0c; background: #f2b84b">PLAY IN BROWSER</a>
-<button type="button" class="btn" id="install-btn" style="display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding: 0 24px; border: 4px solid #140b0d; box-shadow: 5px 5px 0 #140b0d; font-family: 'Press Start 2P', monospace; font-size: 15px; text-decoration: none; cursor: pointer; box-sizing: border-box; color: #1c0f0c; background: #f6dfb8">INSTALL APP</button>
-</div>
-<p id="install-done" hidden role="status" style="margin: 0; color: #f2b84b">Foodie Games sudah terpasang! Buka dari layar utama HP-mu.</p>
-<div id="install-help" hidden style="max-width: 560px; width: 100%; box-sizing: border-box; padding: 24px; background: #24130f; border: 4px solid #140b0d; text-align: left; display: flex; flex-direction: column; gap: 14px">
-<h3 id="install-title" style="margin: 0; font-family: 'Press Start 2P', monospace; line-height: 1.5; font-size: 13px; color: #f2b84b">PASANG DI IPHONE</h3>
-<ol id="install-ios" style="margin: 0; padding-left: 24px">
-<li>Buka halaman ini di <b>Safari</b>.</li>
-<li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
-<li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li>
-</ol>
-<ol id="install-other" hidden style="margin: 0; padding-left: 24px">
-<li>Buka halaman ini di <b>Chrome</b>.</li>
-<li>Ketuk menu <b>&#8942;</b> di pojok kanan atas.</li>
-<li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li>
-</ol>
-</div></div></div></section><footer style="padding: 28px 24px; text-align: center; background: #140b0d">Munch-On (XI-2) · <a href="https://github.com/convertlystudios" target="_blank" rel="noopener noreferrer">@convertlystudios</a> on GitHub</footer>
-</div>
+
+<section id="about">
+  <div class="wrap stack">
+    <div class="title stack"><div class="px eyebrow">ABOUT</div><h2 class="px">ABOUT GAME</h2></div>
+    <p style="max-width:720px">Game ini merupakan bagian dari proyek Kokurikuler Kelas XI-2 SMAK Penabur Gading Serpong. Stand kami menawarkan makanan snack mochi yang menarik!</p>
+    <div class="grid">
+      <div class="card box stack"><h3 class="px">JUMP! JUMP! JUMP!</h3><p>Lompat karaktermu untuk mendapatkan makanan-makanan untuk mendapatkan poin!</p></div>
+      <div class="card box stack"><h3 class="px">KEJAR WAKTU!</h3><p>Semakin lama kamu bermain dan menghindari hambatan, semakin sulit level yang kamu lalui.</p></div>
+      <div class="card box stack"><h3 class="px">NATIVE PYTHON</h3><p>Game dibuat menggunakan Python dan PyGame serta tersedia melalui repository Github apabila ingin melihat source code.</p></div>
+    </div>
+    <div class="facts"><span>Play time: 30 - 60 seconds</span><span>Players: Singleplayer</span><span>Difficulty: Level 1 to 10</span></div>
+  </div>
+</section>
+
+<section id="preview">
+  <div class="wrap stack">
+    <div class="title stack"><div class="px eyebrow">PREVIEW</div><h2 class="px">TAKE A PEEK</h2></div>
+    <!-- 640 px copies for phones and the 3-column grid; the 1280 px originals only for wide, sharp screens. -->
+    <div class="grid shots">
+      <figure class="stack"><img src="images/shot1-640.jpg" srcset="images/shot1-640.jpg 640w, images/shot1.jpg 1280w" sizes="(min-width: 1128px) 340px, (min-width: 600px) 45vw, 90vw" width="640" height="309" loading="lazy" decoding="async" alt="Level 1 dengan tiga hati dan sebuah waffle di udara"><figcaption>Level 1: mulai dengan tiga nyawa dan waffle yang melayang.</figcaption></figure>
+      <figure class="stack"><img src="images/shot2-640.jpg" srcset="images/shot2-640.jpg 640w, images/shot2.jpg 1280w" sizes="(min-width: 1128px) 340px, (min-width: 600px) 45vw, 90vw" width="640" height="306" loading="lazy" decoding="async" alt="Level 3 dengan satu hati, dango, lasagna, botol air, dan cabai"><figcaption>Level 3: makin banyak makanan datang, pilih lompatanmu!</figcaption></figure>
+      <figure class="stack"><img src="images/shot3-640.jpg" srcset="images/shot3-640.jpg 640w, images/shot3.jpg 1280w" sizes="(min-width: 1128px) 340px, (min-width: 600px) 45vw, 90vw" width="640" height="307" loading="lazy" decoding="async" alt="Level 3 dengan tumpukan dua box, dango, dan burrito"><figcaption>Awas tumpukan box! Lompati hambatan sambil mengumpulkan skor.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap stack">
+    <div class="title stack"><div class="px eyebrow">THE RECIPE</div><h2 class="px">HOW TO PLAY</h2></div>
+    <ol class="grid steps">
+      <li class="card box stack"><div class="num px">1</div><h3 class="px">LOMPAT</h3><p>Karakter akan menunjukkan makanan yang diinginkan. Pemain harus melompat pada interval yang tepat agar dapat mengenai hitbox makanan dan menambah poin.</p></li>
+      <li class="card box stack"><div class="num px">2</div><h3 class="px">HINDARI</h3><p>Pemain harus menghindari hambatan berupa box berterbangan dan makanan yang tidak diinginkan karakter.</p></li>
+      <li class="card box stack"><div class="num px">3</div><h3 class="px">DAPATKAN TOPPING!</h3><p>Pemain yang mampu menyelesaikan tantangan game akan mendapatkan redeem code.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="play">
+  <div class="wrap stack">
+    <div class="ready box stack">
+      <img src="images/app-192.png" alt="" width="120" height="120" loading="lazy" decoding="async">
+      <h2 class="px">READY TO PLAY?</h2>
+      <p>Available for iPhone and Android as web app (PWA).</p>
+      <div class="buttons">
+        <a class="btn big px" href="play/">PLAY IN BROWSER</a>
+        <button type="button" class="btn big cream px" id="install-btn">INSTALL APP</button>
+      </div>
+      <p id="install-done" hidden role="status">Foodie Games sudah terpasang! Buka dari layar utama HP-mu.</p>
+      <div id="install-help" class="stack" hidden>
+        <h3 id="install-title" class="px">PASANG DI IPHONE</h3>
+        <ol id="install-ios">
+          <li>Buka halaman ini di <b>Safari</b>.</li>
+          <li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
+          <li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li>
+        </ol>
+        <ol id="install-other" hidden>
+          <li>Buka halaman ini di <b>Chrome</b>.</li>
+          <li>Ketuk menu <b>&#8942;</b> di pojok kanan atas.</li>
+          <li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>Munch-On (XI-2) · <a href="https://github.com/convertlystudios" target="_blank" rel="noopener noreferrer">@convertlystudios</a> on GitHub</footer>
+
 <script>
 // Install as an app. Android/desktop Chrome hand us a real install prompt;
 // iPhone has none, so it gets the Add to Home Screen steps instead.
